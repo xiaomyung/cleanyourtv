@@ -78,7 +78,8 @@ ARTICLE_MONTHS = {name: number for number, name in enumerate(
 # Uzbek "31-oktabr" (README.uz.md writes the day and the month joined by a hyphen), French "9 novembre",
 # Spanish "9 de noviembre" (README.es.md, which is not the Portuguese "novembro"), Hebrew "14 בנובמבר"
 # (README.he.md, where the month carries the ב prefix a Hebrew date puts in front of it) and Greek
-# "14 Νοεμβρίου" (README.el.md, the genitive a Greek date uses).
+# "14 Νοεμβρίου" (README.el.md, the genitive a Greek date uses) and Russian "23 ноября" (README.ru.md, the
+# genitive, like the Ukrainian one).
 MONTHS = (
     ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
      "November", "December"),
@@ -103,6 +104,8 @@ MONTHS = (
      "בנובמבר", "בדצמבר"),
     ("Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου", "Αυγούστου",
      "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"),
+    ("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября",
+     "ноября", "декабря"),
 )
 
 
@@ -233,7 +236,7 @@ class TreeTest(unittest.TestCase):
     def test_the_pages_that_date_the_numbers_today(self):
         self.assertEqual(
             {"README.md", "README.de.md", "README.el.md", "README.es.md", "README.fr.md", "README.he.md", "README.nl.md",
-             "README.pt-BR.md", "README.tr.md", "README.uk.md", "README.uz.md"},
+             "README.pt-BR.md", "README.ru.md", "README.tr.md", "README.uk.md", "README.uz.md"},
             {name for name, _ in dated_pages()},
             "the front pages that close the coverage sentence with a date; a translation that copies the "
             "clause is read without being added here, and one that stops dating its numbers is a change")
@@ -263,6 +266,7 @@ class ReaderTest(unittest.TestCase):
             "README.tr.md": (2026, 11, 23),
             "README.pt-BR.md": (2026, 11, 23),
             "README.uz.md": (2026, 11, 23),
+            "README.ru.md": (2026, 11, 23),
         }
         for name, date in expected.items():
             text = (ROOT / name).read_text(encoding="utf-8")
@@ -280,6 +284,7 @@ class ReaderTest(unittest.TestCase):
             ("chiffres au 31 octobre 2026", (2026, 10, 31)),
             ("datos del 31 de octubre de 2026", (2026, 10, 31)),
             ("המספרים נכון ל־31 באוקטובר 2026", (2026, 10, 31)),
+            ("данные на 31 октября 2026 года", (2026, 10, 31)),
         ):
             self.assertEqual(date, clause_date(clause), clause)
 

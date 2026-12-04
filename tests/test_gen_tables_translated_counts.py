@@ -265,6 +265,16 @@ class PluralFormsTest(unittest.TestCase):
         self.assertIn(f"3 моделі телевізорів · 2 бренди · {l} {gen_tables.word_for(self.UK[2], l)} · ", out)
         self.assertIn(f"| **{l} {gen_tables.word_for(self.UK[2], l)}** |", out)
 
+    def test_the_russian_form_follows_the_number_too(self):
+        """README.ru.md's words take the same one/few/many rule: 529 моделей, 145 брендов, 32 языка."""
+        models, brand, language = gen_tables.TRANSLATIONS["README.ru.md"]
+        for n, word, want in ((529, models, "моделей телевизоров"), (21, models, "модель телевизоров"),
+                              (23, models, "модели телевизоров"), (145, brand, "брендов"),
+                              (102, brand, "бренда"), (111, brand, "брендов"), (31, language, "язык"),
+                              (32, language, "языка"), (35, language, "языков"), (12, language, "языков")):
+            with self.subTest(n=n, want=want):
+                self.assertEqual(want, gen_tables.word_for(word, n))
+
 
 class ThisRepositoryTest(unittest.TestCase):
     """README.nl.md on this checkout: the mapping names its words, and a lagging page is what --check reports."""

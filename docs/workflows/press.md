@@ -12,8 +12,10 @@
    index line, the card's alt text in every `README*.md` that shows `docs/card.jpg` - today `README.md` ("and N
    more: N articles from N countries"), the Dutch `README.nl.md` ("nog N media: N artikelen uit N landen") and
    the German `README.de.md` ("und N weitere: N Artikel aus N Ländern"), the Ukrainian
-   `README.uk.md` ("та ще N видань: N статей із N країн") and the Turkish `README.tr.md`
-   ("ve N yayın daha: N ülkeden N makale", the country count before the article total) - and `MORE` in
+   `README.uk.md` ("та ще N видань: N статей із N країн"), the Turkish `README.tr.md`
+   ("ve N yayın daha: N ülkeden N makale", the country count before the article total) and the Russian
+   `README.ru.md` ("и ещё N изданий: N статей из N стран", the nouns taking the form the number asks for) -
+   and `MORE` in
    `tools/readme_featured.py`. Every page shows the same picture, so a translation that copies it states the
    same numbers in its own words: the pages named here are the ones that carry it today, not the rule.
    The end of each page's story section repeats the three numbers once more, in prose ("The coverage:
@@ -26,7 +28,7 @@
    Oktober 2026)", "(stand 31 oktober 2026)", "(станом на 31 жовтня 2026 року)", "(rakamlar 31 Ekim 2026
    itibarıyla)", "(dados de 31 de outubro de 2026)", "(chiffres au 9 novembre 2026)", "(datos del 9 de
    noviembre de 2026)", the Hebrew "(המספרים נכון ל־14 בנובמבר 2026)", where the month carries the ב prefix a
-   Hebrew date puts in front of it), so the day moves
+   Hebrew date puts in front of it, "(данные на 23 ноября 2026 года)"), so the day moves
    with the sweep: it may not name a day earlier than the newest article row in `docs/PRESS.md`, the rule
    step 3 already applies to "views as of", because a count read on the 30th cannot hold an article
    published on the 31st.

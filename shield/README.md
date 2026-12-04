@@ -1,5 +1,7 @@
 # NVIDIA Shield companions
 
+English · [Русский](README.ru.md)
+
 Three small apps and a few scripts that go with the launcher and the [xiaomiao theme](../themes/README.md#xiaomiao)
 on an NVIDIA SHIELD TV. They were written and tested on a SHIELD TV Pro (2019, `mdarcy`) on Android TV 11,
 SHIELD Experience 9.2.x, build `NVIDIA/mdarcy/mdarcy:11/RQ1A.210105.003/7825230_4387.0822:user/release-keys`.
