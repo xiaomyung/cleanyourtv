@@ -151,6 +151,11 @@
          pause ends. With gamepad_passthrough on too, filtering stays off while a gamepad is connected. A theme can
          set it ("volume_pauses_filter"). -->
     <bool name="volume_pauses_filter">false</bool>
+    <!-- true: the key helper (InputKeyService) shows its own volume capsule near the right edge on every volume
+         change, over any app: a glass capsule filled to the level, with an icon for where the sound goes. It changes
+         no volume itself, and the TV's own volume bar still shows unless the firmware hides it. Off by default; a
+         theme can set "volume_capsule": true. -->
+    <bool name="volume_capsule">false</bool>
 
     <!-- true: Channel Up/Down do nothing while Home is in front. Unhandled, they open the TV's Live TV app (Sony
          BRAVIA, Android 9: com.sony.dtv.tvx), which is a stray press on a set nobody watches broadcast on. Inside any
@@ -194,6 +199,18 @@
          Settings (hold OK on it still opens the launcher menu). Off by default; independent of settings_key_panel,
          which covers the remote's keys only. Also "settings_button_panel" in a theme's config.json. -->
     <bool name="settings_button_panel">false</bool>
+    <!-- true: the quick settings panel has a "Sleep when idle" row, the TV's own "Put device to sleep" time: OK steps
+         through 15 min, 30 min, 1 hour, 2 hours and Never. Writing it needs RESTORE_KEY_SERVICES=1 at install (the
+         secure-settings grant); without it OK opens the TV's own screen for it. Off by default; a theme can set
+         "sleep_idle_row": true. -->
+    <bool name="sleep_idle_row">false</bool>
+    <!-- true: works with a phone-remote helper app (com.gathin.boothelper), and only while it is installed: Home
+         sends it the apps in Home's order, the quick settings panel it opens (through PhoneRemotePanel, an exported
+         alias switched on only while this is true) sits in the screen's top corner over another app, Launcher
+         settings' glass panel (glass_controls) has a Pair phone remote row, and volume_capsule covers the NVIDIA
+         Shield's own volume slider until the helper has taken it away. Off by default; a theme can set
+         "phone_remote": true. -->
+    <bool name="phone_remote">false</bool>
     <!-- true: those Settings buttons clear the TV Settings task before opening Settings (with settings_key_panel off).
          On some MediaTek boards KEYCODE_SETTINGS is also a global key: com.mediatek.tv.service opens Display & Sound in
          the same task before the helper sees the press, so Settings stacked on it and Back landed there (Skyworth
@@ -286,6 +303,10 @@
     <!-- The date (with the Shamsi and lunar lines) on its own line under the clock instead of beside it, for a top bar
          whose pills leave the date too little room. Can also be set with "date_below_clock" in a theme. -->
     <bool name="date_below_clock">false</bool>
+    <!-- true: the weather after the date ("THURSDAY 3 DECEMBER  ·  0°C  CLEAR"), read from a weather app that offers
+         it (content://com.gathin.auraclock.weather, column "brief"); the launcher itself fetches nothing. Without that
+         app nothing is asked and the date stays as it is. Off by default; a theme can set "date_weather": true. -->
+    <bool name="date_weather">false</bool>
     <!-- The language the launcher shows itself in, as a language tag ("vi", "pt-BR", "ar-EG-u-nu-latn"
          for Arabic with Western digits), instead of the TV's. For firmware
          that has no menu entry for the owner's language although the launcher is translated into it (a China-market
@@ -325,6 +346,15 @@
          through it. false (the default) keeps the solid near-black band, or the cinematic shelf's dark glass. Can
          also be set with "dock_glass": true in a theme's config.json. -->
     <bool name="dock_glass">false</bool>
+    <!-- true: the top bar's pills, the dropdown menus, the quick settings panel and the card prompt in the dock band's
+         clear glass, with the dock highlight's glass and rim on the focused one instead of a solid white button; the
+         app's big name above the dock steps out while a menu lies over it; the quick settings panel drops in from
+         under the Settings button; and Launcher settings opens as a glass panel over Home with its settings in
+         groups, the bars stepping aside while it is open. Off by default; a theme can set "glass_controls": true. -->
+    <bool name="glass_controls">false</bool>
+    <!-- How far, in dp (0 to 60), the grid and the dock band reach past the top bar on each side, which makes the
+         tiles larger. 0 (the default) keeps them in line with the top bar. A theme can set "dock_overhang". -->
+    <integer name="dock_overhang">0</integer>
     <!-- Draw the dock band and its edge. false leaves the tiles floating on the wallpaper (config.xml dock_band). -->
     <bool name="dock_band">true</bool>
     <!-- Every app in one row: the dock apps first, the rest after them, and the row scrolls sideways when focus
@@ -334,6 +364,10 @@
     <!-- With single_row, the band runs behind every app in the row, apps installed later included, instead of
          the dock apps only. Can also be set with "dock_band_all" in a theme. -->
     <bool name="dock_band_all">false</bool>
+    <!-- true: with single_row, the dock gets as many slots as it has apps (3 to 7), so it always spans the screen with
+         even gaps; columns then only sets the first build, and more apps than 7 stay a scroll away. Off by default; a
+         theme can set "dock_fit": true. -->
+    <bool name="dock_fit">false</bool>
     <!-- The dock band's padding equals the gap between its tiles on all four sides (as far as the grid's edges leave room),
          so its corners are concentric with the tiles' and the spacing reads even. false (the default) keeps the fixed
          14dp above and below, up to 22dp at the sides and 26dp corners. Can also be set with "dock_even_padding": true in a theme's config.json. -->
@@ -430,6 +464,16 @@
     <!-- Basic motion is on; advanced effects are opt-in in the launcher's own Settings screen. -->
     <bool name="animations">true</bool>
     <bool name="advanced_effects">false</bool>
+    <!-- true: each time Home comes up, the top bar slides in from above and the dock from below, the dock held unseen
+         until its row has its place. Needs animations, and not with reduced_motion. Off by default; a theme can set
+         "home_entrance": true. -->
+    <bool name="home_entrance">false</bool>
+    <!-- true: a moment before the TV's own screensaver timeout runs out with Home in front, the top bar and the dock
+         slide away and Home fades to black, so the screensaver opens out of black; a key, or no screensaver after
+         5 s, brings them back, and that key does nothing else. Launcher settings' glass panel (glass_controls) then
+         also has a row for the TV's screensaver time. Needs animations, and not with reduced_motion. Off by default;
+         a theme can set "screensaver_handoff": true. -->
+    <bool name="screensaver_handoff">false</bool>
 
     <!-- Optional Default-home tile; keep this key for existing themes and tile-ordering work.
          Off by default because the chooser is also available from launcher settings. -->
@@ -531,6 +575,11 @@
          press, which a slow GPU such as the Mali-G52 cannot keep up with. Can also be set with "glow_snap" in a
          theme's config.json. -->
     <bool name="glow_snap">false</bool>
+    <!-- true: the glow becomes a slow flowing backdrop (FlowView) in the focused app's two main colours, which flows
+         to a new app's colours by itself instead of the dip-and-fade, and stays lit while the focus is off the tiles.
+         Only with ambient_glow, not on the cinematic shelf, and a theme's wallpaper wins over it. A still picture
+         without animations or with reduced_motion. Off by default; a theme can set "flow_backdrop": true. -->
+    <bool name="flow_backdrop">false</bool>
     <!-- The focus highlight glows in the focused app's colour on every tile, as the cinematic shelf does for the
          dock, without cinematic_home. Can also be set with "app_glow": true in a theme's config.json. -->
     <bool name="app_glow">false</bool>

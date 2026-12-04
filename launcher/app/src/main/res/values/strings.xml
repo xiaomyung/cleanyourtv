@@ -158,4 +158,20 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
+    <!-- The glass Launcher settings panel (glass_controls): its groups, the screensaver time and the phone-remote
+         row, English only. -->
+    <string name="settings_section_layout" translatable="false">Home layout</string>
+    <string name="settings_section_look" translatable="false">Look and motion</string>
+    <string name="settings_section_clock" translatable="false">Clock and screensaver</string>
+    <string name="settings_section_system" translatable="false">Launcher and TV</string>
+    <string name="screensaver_after" translatable="false">Screensaver after, minutes</string>
+    <string name="pair_remote" translatable="false">Pair phone remote</string>
+    <!-- The quick settings panel's idle sleep row (sleep_idle_row), English only. -->
+    <string name="sleep_idle" translatable="false">Sleep when idle</string>
+    <string name="sleep_idle_minutes" translatable="false">%1$d min</string>
+    <plurals name="sleep_idle_hours" translatable="false">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="sleep_idle_never" translatable="false">Never</string>
 </resources>

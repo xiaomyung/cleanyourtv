@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A setting's choices in the glass Launcher settings panel (glass_controls). The current one is a white pill
+     (dark text); focus is the dock highlight's glass rim, drawn round the white pill when the focused choice is
+     also the current one. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:state_selected="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="17dp" />
+                    <stroke android:width="1.5dp" android:color="#E6FFFFFF" />
+                </shape>
+            </item>
+            <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="#F0FFFFFF" />
+                    <corners android:radius="13dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#4DFFFFFF" android:endColor="#26FFFFFF" />
+            <corners android:radius="17dp" />
+            <stroke android:width="1.5dp" android:color="#CCFFFFFF" />
+        </shape>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#F0FFFFFF" />
+            <corners android:radius="17dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#1AFFFFFF" android:endColor="#0DFFFFFF" />
+            <corners android:radius="17dp" />
+        </shape>
+    </item>
+</selector>

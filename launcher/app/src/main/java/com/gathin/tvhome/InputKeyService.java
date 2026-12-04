@@ -57,6 +57,8 @@ public class InputKeyService extends AccessibilityService {
         frontAppScancodes = RemoteKeys.parseFrontAppScancodes(config.appKeys);
         // gamepad_passthrough and volume_pauses_filter, off by default.
         if (gamepads == null) gamepads = GamepadPassthrough.start(this, config);
+        // volume_capsule, off by default: the launcher's own volume capsule (VolumeHud).
+        if (config.volumeCapsule) VolumeHud.attach(this, config.phoneRemote);
     }
 
     private boolean isInputKey(int keyCode) {
@@ -67,6 +69,8 @@ public class InputKeyService extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
+        // volume_capsule: the capsule moves with the key, and the key goes on. Nothing without it (not attached).
+        VolumeHud.onKey(event);
         if (consumeVolumeKeys && VolumeKeys.handle(this, event)) return true;
         // A scancode entry is more specific than any keycode, so it goes first.
         if (RemoteKeys.handle(this, event, RemoteKeys.tap(appScancodes.get(event.getScanCode()),
@@ -89,6 +93,7 @@ public class InputKeyService extends AccessibilityService {
     @Override
     public boolean onUnbind(Intent intent) {
         RemoteKeys.release(this);
+        VolumeHud.release();
         if (repairRecord) ServiceRepair.disconnected(this, getClass());
         return super.onUnbind(intent);
     }
@@ -99,6 +104,7 @@ public class InputKeyService extends AccessibilityService {
         RemoteKeys.release(this);
         if (gamepads != null) gamepads.stop();
         if (consumeVolumeKeys) VolumeKeys.stop();
+        VolumeHud.release();
         super.onDestroy();
     }
 

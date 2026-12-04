@@ -4,6 +4,12 @@
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
         <item name="android:windowAnimationStyle">@null</item>
+        <!-- The controls' default look (Controls below), for any screen that does not apply one itself. -->
+        <item name="controlsPill">@drawable/pill_bg</item>
+        <item name="controlsPillText">@drawable/pill_text</item>
+        <item name="controlsPillTextMid">@drawable/pill_text_mid</item>
+        <item name="controlsRow">@drawable/input_row_bg</item>
+        <item name="controlsPanel">@drawable/glass_panel</item>
     </style>
 
     <!-- Frosted pill, tvOS style. -->
@@ -14,13 +20,13 @@
         <item name="android:paddingStart">16dp</item>
         <item name="android:paddingEnd">20dp</item>
         <item name="android:gravity">center</item>
-        <item name="android:background">@drawable/pill_bg</item>
-        <item name="android:textColor">@drawable/pill_text</item>
+        <item name="android:background">?attr/controlsPill</item>
+        <item name="android:textColor">?attr/controlsPillText</item>
         <item name="android:textSize">15sp</item>
         <item name="android:fontFamily">@string/font_medium</item>
         <item name="android:letterSpacing">0.01</item>
         <item name="android:drawablePadding">9dp</item>
-        <item name="android:drawableTint">@drawable/pill_text</item>
+        <item name="android:drawableTint">?attr/controlsPillText</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>
@@ -52,5 +58,107 @@
         <item name="android:layout_weight">1</item>
         <item name="android:layout_marginEnd">10dp</item>
         <item name="android:gravity">center</item>
+    </style>
+
+    <!-- The pills, menu rows and dropdown panels above and in the layouts take their drawables from these. Home and
+         the quick settings panel apply Controls, or Controls.Glass when glass_controls is on (Config). -->
+    <style name="Controls">
+        <item name="controlsPill">@drawable/pill_bg</item>
+        <item name="controlsPillText">@drawable/pill_text</item>
+        <item name="controlsPillTextMid">@drawable/pill_text_mid</item>
+        <item name="controlsRow">@drawable/input_row_bg</item>
+        <item name="controlsPanel">@drawable/glass_panel</item>
+    </style>
+    <!-- glass_controls: the same in the dock band's clear glass, with the dock highlight's glass on focus. -->
+    <style name="Controls.Glass">
+        <item name="controlsPill">@drawable/pill_bg_glass</item>
+        <item name="controlsPillText">@drawable/pill_text_glass</item>
+        <item name="controlsPillTextMid">@drawable/pill_text_mid_glass</item>
+        <item name="controlsRow">@drawable/input_row_bg_glass</item>
+        <item name="controlsPanel">@drawable/glass_panel_clear</item>
+    </style>
+
+    <!-- Launcher settings as a glass panel over Home (glass_controls; LauncherSettingsPanelActivity), in the
+         dropdowns' look. A row that opens or toggles something: a menu row. -->
+    <style name="SettingsPanelRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:background">@drawable/input_row_bg_glass</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <!-- One of a setting's choices: a small glass pill, in a row at the right of its label. -->
+    <style name="SettingsPanelChoice">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:minWidth">62dp</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/settings_choice_bg_glass</item>
+        <item name="android:textColor">@color/settings_choice_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <!-- A setting with choices: its name on the left, the choices on the right. -->
+    <style name="SettingsPanelLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+    <style name="SettingsPanelLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <!-- A group's name, in the small spaced capitals of Home's greeting and date. -->
+    <style name="SettingsPanelSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textColor">#73FFFFFF</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.16</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+    </style>
+    <style name="SettingsPanelHint">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textColor">#73FFFFFF</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">@string/font_regular</item>
+    </style>
+    <!-- A see-through window, so the settings panel floats over Home as the dropdowns do. -->
+    <style name="Theme.TvHome.Panel">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackground">#FF1C1C1F</item>
+        <item name="android:backgroundDimEnabled">false</item>
     </style>
 </resources>

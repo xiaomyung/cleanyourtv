@@ -78,6 +78,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final String name;
         /** Ambient glow colour; 0 until sampled from the banner, or the card's accent from the start. */
         int ambient;
+        int[] palette;
         /** uniform_tiles card fill, top and bottom colour; null until sampled from the icon. */
         int[] backdrop;
 
@@ -226,6 +227,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.ctx = ctx;
         this.listener = listener;
         this.dockSize = dockSize;
+        this.phoneRemote = cfg.phoneRemote;
         this.favourites = cfg.dockApps;
         this.fillDock = cfg.fillDock;
         this.hidden = new HashSet<>(cfg.hiddenApps);
@@ -343,6 +345,37 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         items.clear();
         items.addAll(fresh);
         notifyDataSetChanged();
+        tellRemote();
+    }
+
+    /** phone_remote: the phone-remote helper app (PhoneRemote) lists the apps in Home's order. */
+    private final boolean phoneRemote;
+    private String toldRemote = "";
+    private long toldRemoteAt;
+
+    /**
+     * phone_remote: sent when the order changes, and again on Home's return once 30 s have passed: the helper
+     * starts its listener on every one, so a helper that was killed, force-stopped or reinstalled comes back.
+     * Foreground, as it would otherwise wait behind the boot broadcasts, and to stopped packages, which Android
+     * skips by default. Nothing without the key, or without the helper installed.
+     */
+    void tellRemote() {
+        if (!phoneRemote) return;
+        StringBuilder order = new StringBuilder();
+        for (Entry e : items) if (e.kind == Entry.APP && e.pkg != null) order.append(order.length() == 0 ? "" : ",").append(e.pkg);
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (order.length() == 0 || order.toString().equals(toldRemote) && now - toldRemoteAt < 30_000) return;
+        toldRemote = order.toString();
+        toldRemoteAt = now;
+        if (!PhoneRemote.installed(ctx)) return;
+        try {
+            ctx.sendBroadcast(new android.content.Intent(PhoneRemote.PACKAGE + ".DOCK")
+                    .setClassName(PhoneRemote.PACKAGE, PhoneRemote.PACKAGE + ".Boot").putExtra("apps", toldRemote)
+                    .addFlags(android.content.Intent.FLAG_RECEIVER_FOREGROUND
+                            | android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES));
+        } catch (RuntimeException ignored) {
+            // no helper installed
+        }
     }
 
     /** icon_tiles: the app's icon centred on a dark banner-shaped tile, for apps whose own banner crops badly. */
@@ -570,6 +603,13 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     int appCount() { return items.size(); }
 
+    /** The tiles that are really there, empty dock slots left out (dock_fit, MainActivity.fitDock). */
+    int filledCount() {
+        int n = 0;
+        for (Entry e : items) if (e.kind != Entry.EMPTY) n++;
+        return n;
+    }
+
     boolean isLibraryAt(int position) { return showLibrary && position == items.size(); }
 
     @Override public int getItemViewType(int position) { return isLibraryAt(position) ? 1 : 0; }
@@ -688,6 +728,103 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             e.ambient = uniformTiles && e.banner == null ? dominantColor(e.icon) : vividColor(e.banner != null ? e.banner : e.icon);
         }
         return e.ambient;
+    }
+
+    /**
+     * flow_backdrop: the app's main and second colour for the flowing backdrop, cached per entry.
+     * ambientColorAt takes the single most saturated pixel, so one bright speck decides (a white banner with a
+     * four-colour logo gave whichever corner won, a dark one with a small yellow mark gave mud). Here the banner's
+     * coloured pixels vote by hue, weighted by how vivid they are and how much of the picture they cover:
+     * the main colour is the hue with the most weight, the second the strongest hue at least 45 degrees away if it
+     * has a fifth of the main one's weight, else a neighbour of the main hue. Both are then brought to the same
+     * strength, so every app lights the screen equally. A banner with no real colour gets a quiet blue-grey.
+     */
+    int[] paletteAt(int position) {
+        if (position < 0 || position >= items.size()) return Neutral.COLORS;
+        Entry e = items.get(position);
+        if (e.palette == null) e.palette = palette(e.banner != null ? e.banner : e.icon);
+        return e.palette;
+    }
+
+    /** In a holder so that loading AppAdapter (the JVM unit tests do) does not call into android.graphics.Color. */
+    private static final class Neutral {
+        static final int[] COLORS = {Color.HSVToColor(new float[]{222f, 0.42f, 1f}),
+                Color.HSVToColor(new float[]{258f, 0.36f, 1f})};
+    }
+
+    private static int[] palette(Drawable live) {
+        if (live == null) return Neutral.COLORS;
+        Drawable d = live.getConstantState() != null ? live.getConstantState().newDrawable().mutate() : live;
+        Rect saved = new Rect(d.getBounds());
+        int n = 32, bins = 24;
+        Bitmap bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, n, n);
+        d.draw(new Canvas(bmp));
+        d.setBounds(saved);
+        int[] px = new int[n * n];
+        bmp.getPixels(px, 0, n, 0, 0, n, n);
+        bmp.recycle();
+        float[] weight = new float[bins], sx = new float[bins], sy = new float[bins], sat = new float[bins];
+        float[] hsv = new float[3];
+        float total = 0;
+        for (int p : px) {
+            if (Color.alpha(p) < 128) continue;
+            Color.colorToHSV(p, hsv);
+            if (hsv[1] < 0.28f || hsv[2] < 0.22f) continue;   // white, grey and black carry no hue
+            int bin = (int) (hsv[0] / (360f / bins)) % bins;
+            float w = hsv[1] * hsv[1] * hsv[2];
+            double a = Math.toRadians(hsv[0]);
+            weight[bin] += w;
+            sx[bin] += w * (float) Math.cos(a);
+            sy[bin] += w * (float) Math.sin(a);
+            sat[bin] += w * hsv[1];
+            total += w;
+        }
+        if (total < n * n * 0.005f) return Neutral.COLORS;   // a mark in black, white and grey
+        // A hue spread over two neighbouring bins must not lose to a narrower one: judge each bin with its neighbours.
+        float[] wide = new float[bins];
+        for (int i = 0; i < bins; i++) wide[i] = weight[i] + 0.6f * (weight[(i + 1) % bins] + weight[(i + bins - 1) % bins]);
+        int main = 0;
+        for (int i = 1; i < bins; i++) if (wide[i] > wide[main]) main = i;
+        int second = -1;
+        for (int i = 0; i < bins; i++) {
+            int apart = Math.min(Math.abs(i - main), bins - Math.abs(i - main));
+            if (apart < 3 || wide[i] < wide[main] * 0.2f) continue;
+            if (second < 0 || wide[i] > wide[second]) second = i;
+        }
+        float mainHue = hueOf(sx, sy, main, bins);
+        float mainSat = strength(sat, weight, main, bins);
+        float secondHue, secondSat;
+        if (second >= 0) {
+            secondHue = hueOf(sx, sy, second, bins);
+            secondSat = strength(sat, weight, second, bins);
+        } else {
+            // One-colour app: its neighbour on the wheel, towards the warm side for reds and the cool for blues.
+            secondHue = (mainHue + (mainHue < 70f || mainHue > 320f ? 24f : -26f) + 360f) % 360f;
+            secondSat = mainSat * 0.9f;
+        }
+        return new int[]{Color.HSVToColor(new float[]{mainHue, mainSat, 1f}),
+                Color.HSVToColor(new float[]{secondHue, secondSat, 1f})};
+    }
+
+    /** The weighted mean hue of a bin and its two neighbours. */
+    private static float hueOf(float[] sx, float[] sy, int bin, int bins) {
+        float x = 0, y = 0;
+        for (int k = -1; k <= 1; k++) {
+            x += sx[(bin + k + bins) % bins];
+            y += sy[(bin + k + bins) % bins];
+        }
+        return (float) ((Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0);
+    }
+
+    /** That hue's own saturation, held between 0.72 and 0.92: light this dim needs it to read as a colour at all. */
+    private static float strength(float[] sat, float[] weight, int bin, int bins) {
+        float s = 0, w = 0;
+        for (int k = -1; k <= 1; k++) {
+            s += sat[(bin + k + bins) % bins];
+            w += weight[(bin + k + bins) % bins];
+        }
+        return Math.max(0.72f, Math.min(0.92f, w == 0 ? 0.8f : s / w));
     }
 
     /** Share of the tile height the icon takes in uniform_tiles mode (onCreateViewHolder). */
