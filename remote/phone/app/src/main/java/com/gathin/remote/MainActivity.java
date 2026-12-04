@@ -343,6 +343,7 @@ public class MainActivity extends Activity implements LinkService.Watcher {
             down.setFocusable(false);
             down.setDefaultFocusHighlightEnabled(false);
             down.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            softEdges(down, false);
             down.addView(apps);
             side.addView(down, margin(new LinearLayout.LayoutParams(-1, 0, 1), 10));
             side.addView(nowPlaying(), new LinearLayout.LayoutParams(-1, 0));
@@ -352,6 +353,7 @@ public class MainActivity extends Activity implements LinkService.Watcher {
             scroll.setFocusable(false);
             scroll.setDefaultFocusHighlightEnabled(false);
             scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            softEdges(scroll, true);
             apps = new LinearLayout(this);
             scroll.addView(apps);
             // Three banners fill the row exactly; the rest are a swipe away.
@@ -673,6 +675,23 @@ public class MainActivity extends Activity implements LinkService.Watcher {
         }
         p.rightMargin = px(10);
         apps.addView(tile, p);
+    }
+
+    /**
+     * Where the apps run on past the row's end they are cut in a tile's own round shape and fade out, instead of
+     * ending in a straight edge.
+     */
+    private void softEdges(View scroller, boolean sideways) {
+        scroller.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), 14 * dp);
+            }
+        });
+        scroller.setClipToOutline(true);
+        scroller.setHorizontalFadingEdgeEnabled(sideways);
+        scroller.setVerticalFadingEdgeEnabled(!sideways);
+        scroller.setFadingEdgeLength(px(22));
     }
 
     /**
