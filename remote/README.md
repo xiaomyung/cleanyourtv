@@ -109,6 +109,7 @@ From the Shield:
 | `no pairing` | Refused; the line closes |
 | `vol LEVEL MAX MUTED OUTPUT` | The media volume; `MUTED` 0 or 1, `OUTPUT` `tv`, `bt` or `headphones`. Right after `ok` and on every change |
 | `front PACKAGE` | The app in front; after `ok` and on every change |
+| `focus PACKAGE` | The app Home's focus is on, `-` for a tile that is no app; after `ok` once known and on every change |
 | `awake 1` / `awake 0` | The Shield is on (screensaver included) or asleep; after `ok` and on every change |
 | `app PACKAGE LABEL` ... `apps-end` | Home's apps in Home's order, one line each, then the end |
 | `apps-changed` | Home's apps changed: ask `apps` again |

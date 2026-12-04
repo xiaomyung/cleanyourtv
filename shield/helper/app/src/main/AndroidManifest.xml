@@ -35,7 +35,8 @@
 
         <!-- At boot, and when the launcher finds the system's volume slider is back. The request carries nothing:
              what is run is fixed in Work.java, so whoever sends it can only cause that. DOCK carries Home's app
-             order, which only sorts the remote's row of apps. After a reinstall too: Android does not start the
+             order, which only sorts the remote's row of apps; FOCUS the app Home's focus is on, which only colours the
+             remote's backdrop. After a reinstall too: Android does not start the
              services of a replaced app again by itself. -->
         <receiver
             android:name=".Boot"
@@ -45,6 +46,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="com.gathin.boothelper.APPLY" />
                 <action android:name="com.gathin.boothelper.DOCK" />
+                <action android:name="com.gathin.boothelper.FOCUS" />
             </intent-filter>
         </receiver>
 

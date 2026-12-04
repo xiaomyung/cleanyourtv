@@ -191,6 +191,7 @@ public class LinkService extends Service implements Link.Listener {
     private int level = -1, max = 15;
     private boolean muted;
     private String front = "";
+    private String focus = "";
     /** What plays now, as the remote's strip shows it; null while nothing does or the link is down. */
     private Playing.Track track;
     /** What the Shield itself said last (track may show a play/pause or a seek from here ahead of it). */
@@ -418,6 +419,11 @@ public class LinkService extends Service implements Link.Listener {
 
     String front() {
         return front;
+    }
+
+    /** The app Home's focus is on, "-" for a tile that is no app, "" when the Shield never said. */
+    String focus() {
+        return focus;
     }
 
     Playing.Track track() {
@@ -834,6 +840,8 @@ public class LinkService extends Service implements Link.Listener {
                 volume(Integer.parseInt(w[1]), Integer.parseInt(w[2]), w[3].equals("1"));
             } else if (w[0].equals("front")) {
                 front = w[1];
+            } else if (w[0].equals("focus")) {
+                focus = w[1];
             } else if (w[0].equals("awake")) {
                 awake = w[1].equals("1") ? 1 : 0;
                 guessUntil = 0;

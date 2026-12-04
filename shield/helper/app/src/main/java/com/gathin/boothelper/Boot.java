@@ -23,6 +23,12 @@ public class Boot extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if ("com.gathin.boothelper.FOCUS".equals(intent.getAction())) {
+            // The app Home's focus is on, for the remote's backdrop. Nothing is started for it.
+            String app = intent.getStringExtra("app");
+            if (app != null) RemoteService.focused(app);
+            return;
+        }
         // The phone remote's listener: started with the Shield, after a reinstall, and whenever the launcher asks.
         context.startForegroundService(new Intent(context, RemoteService.class));
         if ("com.gathin.boothelper.DOCK".equals(intent.getAction())) {

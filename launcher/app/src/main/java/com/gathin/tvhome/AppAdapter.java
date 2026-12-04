@@ -378,6 +378,31 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
     }
 
+    private String toldFocus;
+    private long toldFocusAt;
+
+    /**
+     * phone_remote: the focused tile's app, so the phone remote's backdrop takes its colours as Home's does. A tile
+     * that is no app is told as "-".
+     */
+    void tellFocus(int position) {
+        if (!phoneRemote) return;
+        String pkg = packageAt(position);
+        if (pkg == null) pkg = "-";
+        // The same again after a while, as Home's return does: a helper that was restarted has forgotten it.
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (pkg.equals(toldFocus) && now - toldFocusAt < 30_000 || !PhoneRemote.installed(ctx)) return;
+        toldFocus = pkg;
+        toldFocusAt = now;
+        try {
+            ctx.sendBroadcast(new android.content.Intent(PhoneRemote.PACKAGE + ".FOCUS")
+                    .setClassName(PhoneRemote.PACKAGE, PhoneRemote.PACKAGE + ".Boot").putExtra("app", pkg)
+                    .addFlags(android.content.Intent.FLAG_RECEIVER_FOREGROUND));
+        } catch (RuntimeException ignored) {
+            // no helper installed
+        }
+    }
+
     /** icon_tiles: the app's icon centred on a dark banner-shaped tile, for apps whose own banner crops badly. */
     private Drawable iconBanner(Drawable icon) {
         int w = 320, h = 180, side = 104;

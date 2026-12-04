@@ -72,7 +72,7 @@ import javax.crypto.spec.SecretKeySpec;
  * front), "app PACKAGE", "apps", "icon PACKAGE", "ping", "art" (the cover of what plays), "seek MS" (to there in
  * what plays), "slow N" (see below).
  * To the phone: "hello NUMBER", "ok" or "ok PROOF", "token SECRET", "no pairing", "vol LEVEL MAX MUTED OUTPUT",
- * "front PACKAGE", "app PACKAGE LABEL", "icon PACKAGE PNG", "apps-end", "apps-changed" (ask for "apps" again), "pong",
+ * "front PACKAGE", "focus PACKAGE" (the app Home's focus is on, "-" for none), "app PACKAGE LABEL", "icon PACKAGE PNG", "apps-end", "apps-changed" (ask for "apps" again), "pong",
  * "no injector" (keys do not reach the TV) and "ready" (they do again), "np ..." and "art HASH JPEG" (what plays,
  * see NowPlaying), "slow N" (the answer to "slow"), "awake 1" or "awake 0" (the Shield is on or asleep: right after
  * "ok" and whenever it changes). Each side ignores lines it does not know, so either may be the newer one.
@@ -103,6 +103,7 @@ public class RemoteService extends Service {
     private static final String LAUNCHER = "com.gathin.tvhome";
     /** The one app "find" can search in, by its own search link. */
     private static final String YOUTUBE = "com.google.android.youtube.tv";
+    private static final String DREAM = "android.service.dreams.DreamActivity";
     /** Injector lines for the keys the helper presses by itself. */
     private static final String PRESS_WAKEUP = "p " + KeyEvent.KEYCODE_WAKEUP;
     /**
@@ -147,6 +148,8 @@ public class RemoteService extends Service {
     private volatile boolean stopped;
     /** The app in front, told to the phones when it changes; looked at only while a phone is connected. */
     private volatile String front = "";
+    /** The app Home's focus is on, as the launcher last told it; "-" for a tile that is no app. */
+    private volatile String focus = "";
     /**
      * Held while a "vol" or "front" line is read and queued, by the threads that tell every phone and by a phone
      * that has just connected: so the newer line is always queued after the older one, never before it.
@@ -193,6 +196,17 @@ public class RemoteService extends Service {
         RemoteService service = running;
         if (service == null) return;
         for (Client c : service.clients) if (c.allowed) c.say("apps-changed");
+    }
+
+    /** Home's focus is on this app (Boot, on the launcher's FOCUS), or on no app ("-"). */
+    static void focused(String app) {
+        RemoteService service = running;
+        if (service == null || !app.equals("-") && !PACKAGE.matcher(app).matches()) return;
+        synchronized (service.tellLock) {
+            if (app.equals(service.focus)) return;
+            service.focus = app;
+            for (Client c : service.clients) if (c.allowed) c.say("focus " + app);
+        }
     }
 
     static synchronized String openPairing() {
@@ -316,7 +330,9 @@ public class RemoteService extends Service {
                 }
                 String last = null;
                 while (events.getNextEvent(event)) {
-                    if (event.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) last = event.getPackageName();
+                    // Not the screensaver: nothing says when it ends, as what was under it is not resumed again.
+                    if (event.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED
+                            && !DREAM.equals(event.getClassName())) last = event.getPackageName();
                 }
                 since = now - 1000;
                 if (last != null && !last.equals(front)) {
@@ -549,6 +565,7 @@ public class RemoteService extends Service {
                 synchronized (tellLock) {
                     say(volumeLine());
                     if (!front.isEmpty()) say("front " + front);
+                    if (!focus.isEmpty()) say("focus " + focus);
                     say(awakeLine());
                 }
                 playing.greet(this::say);

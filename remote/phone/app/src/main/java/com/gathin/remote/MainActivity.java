@@ -111,6 +111,8 @@ public class MainActivity extends Activity implements LinkService.Watcher {
     private FlowView flow;
     private int[] palette = HOME_COLOURS;
     private String front = "";
+    /** The app Home's focus is on, as the Shield last said; it colours the backdrop while Home is in front. */
+    private String focus = "";
     private boolean entered;
     private FrameLayout root;
     /** The controls the phone's keyboard lies over while typing: dimmed then, so the screen reads as typing. */
@@ -501,6 +503,7 @@ public class MainActivity extends Activity implements LinkService.Watcher {
         remote = service;
         service.watch(this);
         front = service.front();
+        focus = service.focus();
         int[] v = service.volume();
         if (v != null) volume.restore(v[0], v[1], v[2] == 1);
         apps(service.apps());
@@ -600,6 +603,9 @@ public class MainActivity extends Activity implements LinkService.Watcher {
             } else if (w[0].equals("front")) {
                 front = w[1];
                 colour();
+            } else if (w[0].equals("focus")) {
+                focus = w[1];
+                colour();
             }
         } catch (RuntimeException odd) {
             // a line this version does not know
@@ -670,12 +676,13 @@ public class MainActivity extends Activity implements LinkService.Watcher {
     }
 
     /**
-     * The backdrop flows to the colours of the app in front on the TV, as Home's does for the focused app; while
+     * The backdrop flows to the colours of the app in front on the TV, or on Home of the app its focus is on; while
      * something plays, to its cover's (FlowView fades from one to the other).
      */
     private void colour() {
         int[] next = HOME_COLOURS;
-        for (Object[] t : tiles) if (t[0].equals(front)) next = Palette.of((Bitmap) t[1]);
+        String shown = HOME.equals(front) ? focus : front;
+        for (Object[] t : tiles) if (t[0].equals(shown)) next = Palette.of((Bitmap) t[1]);
         if (track != null && coverColours != null) next = coverColours;
         palette = next;
         flow.setPalette(next);
@@ -727,6 +734,7 @@ public class MainActivity extends Activity implements LinkService.Watcher {
     }
 
     private static final String YOUTUBE = "com.google.android.youtube.tv";
+    private static final String HOME = "com.gathin.tvhome";
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean searchByLink;
     private final Runnable findLater = () -> {

@@ -1525,6 +1525,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 break;
         }
         adapter.tellRemote();   // phone_remote: keeps the phone remote's helper running
+        tellFocusSoon();
         if (openLiveTvAfterBoot()) return;
         updateGreeting();
         updatePanel();
@@ -2359,6 +2360,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         String label = adapter.labelAt(position);
         int color = adapter.ambientColorAt(position);
         glowPosition = position;
+        tellFocusSoon();
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
         boolean changed = !label.contentEquals(heroName.getText());
         if (cinematic && heroArtAlpha > 0f) showHeroArt(position);
@@ -2555,6 +2557,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private final Runnable tellFocus = () -> {
+        if (adapter != null) adapter.tellFocus(glowPosition);
+    };
+
+    /** phone_remote: tells the helper the focused app once the focus rests, not for every tile a held key passes. */
+    private void tellFocusSoon() {
+        handler.removeCallbacks(tellFocus);
+        handler.postDelayed(tellFocus, 120);
+    }
+
     /**
      * The glow used to be a full-screen radial GradientDrawable. On Android 10 that drawable is
      * drawn on the CPU, so fading it for half a second redrew 1920×1080 every frame and the
@@ -2644,6 +2656,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void showGlowOnly(int position) {
         int color = adapter.ambientColorAt(position);
         glowPosition = position;
+        tellFocusSoon();
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
