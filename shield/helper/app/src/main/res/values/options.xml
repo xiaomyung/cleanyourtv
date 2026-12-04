@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Shield helper</string>
+    <!-- The firmware the call number below was read from (shield/hide-stock-volume.sh says how). On any other
+         build the helper does nothing: a wrong number would call some other function of the audio service. -->
+    <string name="checked_build" translatable="false">NVIDIA/mdarcy/mdarcy:11/RQ1A.210105.003/7825230_4387.0822:user/release-keys</string>
+    <!-- IAudioService$Stub.TRANSACTION_setVolumeController in that firmware. -->
+    <integer name="set_volume_controller_call">69</integer>
+</resources>

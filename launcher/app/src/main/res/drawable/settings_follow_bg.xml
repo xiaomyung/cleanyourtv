@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Follow theme" in the glass Launcher settings panel (glass_controls): a menu row (input_row_bg_glass) that also
+     shows when the theme is being followed: then it lies on faint glass with a thin rim, as a setting's other
+     choices do, not a white bar. Focus wins, as on every row. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#4DFFFFFF" android:endColor="#26FFFFFF" />
+            <stroke android:width="1.5dp" android:color="#CCFFFFFF" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#1FFFFFFF" android:endColor="#0DFFFFFF" />
+            <stroke android:width="1dp" android:color="#52FFFFFF" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+</selector>

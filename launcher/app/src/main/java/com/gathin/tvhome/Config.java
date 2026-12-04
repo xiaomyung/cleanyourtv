@@ -203,6 +203,26 @@ final class Config {
     final boolean settingsKeyPanel;
     /** The on-screen Settings button opens the quick settings panel too (settings_button_panel). */
     final boolean settingsButtonPanel;
+    /** Pills, menus, the quick settings panel and Launcher settings in the dock's clear glass (glass_controls). */
+    final boolean glassControls;
+    /** How far, in dp, the grid and the dock band reach past the top bar on each side (dock_overhang). */
+    final int dockOverhang;
+    /** The key helper shows its own volume capsule on every volume change (volume_capsule; VolumeHud). */
+    final boolean volumeCapsule;
+    /** A "Sleep when idle" row in the quick settings panel (sleep_idle_row; QuickSettingsActivity). */
+    final boolean sleepIdleRow;
+    /** The glow is the flowing backdrop in the app's two colours (flow_backdrop; FlowView). */
+    final boolean flowBackdrop;
+    /** The top bar and the dock slide in each time Home comes up (home_entrance). */
+    final boolean homeEntrance;
+    /** The bars leave and Home goes black just before the TV's screensaver (screensaver_handoff). */
+    final boolean screensaverHandoff;
+    /** A one-row dock has as many slots as apps, 3 to 7 (dock_fit). */
+    final boolean dockFit;
+    /** The weather from a weather app after the date (date_weather). */
+    final boolean dateWeather;
+    /** Works with the phone-remote helper app when it is installed (phone_remote). */
+    final boolean phoneRemote;
     /** Home puts the remote's accessibility helpers back after a force stop (restore_key_services; ServiceRepair). */
     final boolean restoreKeyServices;
     /** Whether themes may show a wallpaper (config.json, wallpaper). */
@@ -301,7 +321,9 @@ final class Config {
                    boolean handleViewInputs, boolean tileMenu, boolean dockEvenPadding, boolean dockBand, boolean cinematicDots, boolean cinematicWhiteFocus, boolean wifiStatusColor, int cinematicScrim, int cinematicArt,
                    Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough, boolean consumeVolumeKeys, boolean volumePausesFilter, boolean homeIgnoreChannelKeys, boolean powerOnHome, boolean homeLongPressHome, boolean wifiStatusWarnings, List<String> topBarApps, boolean showGreeting, boolean headerWhite, boolean clockWallpaper, int clockWallpaperDim, boolean clockGlow, String glassStyle, boolean singleRow, boolean dockBandAll, boolean lunarDate, int lunarUtcOffset, boolean dateBelowClock, boolean vpnPill, String locale, boolean powerOnHomeAlways, boolean inputsConnectedOnly, boolean inputsCecStateOnly,
                    int openOnStartNetworkWait, boolean openOnStartOnWake, boolean iconOnlyVpn, String clockFormat, boolean backOpensClock, boolean glowSnap,
-                   boolean settingsKeyClearTask, boolean settingsButtonPanel) {
+                   boolean settingsKeyClearTask, boolean settingsButtonPanel, boolean glassControls, int dockOverhang,
+                   boolean volumeCapsule, boolean sleepIdleRow, boolean flowBackdrop, boolean homeEntrance,
+                   boolean screensaverHandoff, boolean dockFit, boolean dateWeather, boolean phoneRemote) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -373,6 +395,16 @@ final class Config {
         this.settingsKeycodes = settingsKeycodes;
         this.settingsKeyPanel = settingsKeyPanel;
         this.settingsButtonPanel = settingsButtonPanel;
+        this.glassControls = glassControls;
+        this.dockOverhang = dockOverhang;
+        this.volumeCapsule = volumeCapsule;
+        this.sleepIdleRow = sleepIdleRow;
+        this.flowBackdrop = flowBackdrop;
+        this.homeEntrance = homeEntrance;
+        this.screensaverHandoff = screensaverHandoff;
+        this.dockFit = dockFit;
+        this.dateWeather = dateWeather;
+        this.phoneRemote = phoneRemote;
         this.restoreKeyServices = restoreKeyServices;
         this.wallpaperEnabled = wallpaperEnabled;
         this.wallpaper = wallpaper;
@@ -510,6 +542,16 @@ final class Config {
         int[] settingsKeycodes = res.getIntArray(R.array.settings_key_keycodes);
         boolean settingsKeyPanel = res.getBoolean(R.bool.settings_key_panel);
         boolean settingsButtonPanel = res.getBoolean(R.bool.settings_button_panel);
+        boolean glassControls = res.getBoolean(R.bool.glass_controls);
+        int dockOverhang = res.getInteger(R.integer.dock_overhang);
+        boolean volumeCapsule = res.getBoolean(R.bool.volume_capsule);
+        boolean sleepIdleRow = res.getBoolean(R.bool.sleep_idle_row);
+        boolean flowBackdrop = res.getBoolean(R.bool.flow_backdrop);
+        boolean homeEntrance = res.getBoolean(R.bool.home_entrance);
+        boolean screensaverHandoff = res.getBoolean(R.bool.screensaver_handoff);
+        boolean dockFit = res.getBoolean(R.bool.dock_fit);
+        boolean dateWeather = res.getBoolean(R.bool.date_weather);
+        boolean phoneRemote = res.getBoolean(R.bool.phone_remote);
         boolean restoreKeyServices = res.getBoolean(R.bool.restore_key_services);
         int[] inputKeycodes = res.getIntArray(R.array.input_key_keycodes);
         boolean handleViewInputs = res.getBoolean(R.bool.handle_view_inputs);
@@ -628,6 +670,16 @@ final class Config {
             settingsKeycodes = intArray(json, "settings_key_keycodes", settingsKeycodes);
             settingsKeyPanel = bool(json, "settings_key_panel", settingsKeyPanel);
             settingsButtonPanel = bool(json, "settings_button_panel", settingsButtonPanel);
+            glassControls = bool(json, "glass_controls", glassControls);
+            dockOverhang = integer(json, "dock_overhang", dockOverhang, 0, 60);
+            volumeCapsule = bool(json, "volume_capsule", volumeCapsule);
+            sleepIdleRow = bool(json, "sleep_idle_row", sleepIdleRow);
+            flowBackdrop = bool(json, "flow_backdrop", flowBackdrop);
+            homeEntrance = bool(json, "home_entrance", homeEntrance);
+            screensaverHandoff = bool(json, "screensaver_handoff", screensaverHandoff);
+            dockFit = bool(json, "dock_fit", dockFit);
+            dateWeather = bool(json, "date_weather", dateWeather);
+            phoneRemote = bool(json, "phone_remote", phoneRemote);
             restoreKeyServices = bool(json, "restore_key_services", restoreKeyServices);
             inputKeycodes = intArray(json, "input_key_keycodes", inputKeycodes);
             handleViewInputs = bool(json, "handle_view_inputs", handleViewInputs);
@@ -737,7 +789,9 @@ final class Config {
                 Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, glassStyle, singleRow && dockRow, dockBandAll, lunar, lunarOffset,
                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly, inputsCecStateOnly,
                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
-                settingsKeyClearTask, settingsButtonPanel);
+                settingsKeyClearTask, settingsButtonPanel, glassControls, Math.max(0, Math.min(60, dockOverhang)),
+                volumeCapsule, sleepIdleRow, flowBackdrop, homeEntrance, screensaverHandoff, dockFit, dateWeather,
+                phoneRemote);
     }
 
     /**

@@ -110,6 +110,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     static final String ACTION_VIEW_INPUTS = "com.android.tv.action.VIEW_INPUTS";
     /** Tiles per row and dock slots (res/values/config.xml, columns). Set in onCreate. */
     static int COLUMNS = 4;
+    /** dock_fit: the slot count the one-row dock was last fitted to (SharedPreferences, Config.SETTINGS_NAME). */
+    private static final String DOCK_FIT = "dock_fit_columns";
+    private static final int DOCK_FIT_MIN = 3, DOCK_FIT_MAX = 7;
+    /** config.xml dock_fit: a one-row dock gets as many slots as it has apps. */
+    private boolean dockFit;
+
+    /** dock_fit: the slots a one-row dock with this many apps gets, or 0 for none (keep what it has). */
+    static int dockFitColumns(int apps) {
+        return apps <= 0 ? 0 : Math.max(DOCK_FIT_MIN, Math.min(DOCK_FIT_MAX, apps));
+    }
+
+    /**
+     * dock_fit: when the number of apps in a one-row dock is not the number of slots it was laid out for, remember
+     * the right number and build Home again with it. More apps than fit stay a scroll away.
+     * @return whether Home is being built again.
+     */
+    private boolean fitDock() {
+        if (!dockFit || !singleRow || !dockRow || reordering || adapter == null) return false;
+        int want = dockFitColumns(adapter.filledCount());
+        if (want == 0 || want == COLUMNS) return false;
+        getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).edit().putInt(DOCK_FIT, want).apply();
+        recreate();
+        return true;
+    }
     private boolean rtlAppGrid;
     private static final long MINUTE_MS = 60_000L;
     private static final long STATS_MS = 10_000L;
@@ -178,6 +202,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ValueAnimator ambientAnimator;
     /** config.xml glow_snap: the glow takes a new colour in one frame instead of the dip-and-fade. */
     private boolean glowSnap;
+    /** The flowing backdrop, or null when the glow is the still bitmap (cinematic shelf) or off. */
+    private FlowView flow;
+    /** The tile whose colours the glow shows. */
+    private int glowPosition;
     private boolean heroShown;
     private boolean animations;
     private boolean advancedEffects;
@@ -257,6 +285,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private int[] settingsKeycodes = new int[0];
     private boolean settingsKeyPanel;
     private boolean settingsKeyClearTask;
+    /** glass_controls: pills and menus in clear glass, Launcher settings as a glass panel over Home. */
+    private boolean glassControls;
+    /** home_entrance: the top bar and the dock slide in each time Home comes up. */
+    private boolean homeEntrance;
+    /** screensaver_handoff: the bars leave and Home goes black just before the TV's screensaver. */
+    private boolean screensaverHandoff;
+    /** date_weather: the weather app's line after the date. */
+    private boolean dateWeather;
     /** Calmer motion for weak GPUs (config.xml, reduced_motion): stiff spring, short fades, no replay. */
     private boolean reducedMotion;
     /** config.xml dock_row: the first row is a separate dock (band, parked low, top shelf) rather than plain grid. */
@@ -328,6 +364,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean resumed;
     /** Some Home between onResume and onPause, for HomeKeyService's second look after a stock_home_redirect. */
     static volatile boolean inFront;
+    /** Some Home between onStart and onStop: on screen, if only under a see-through window (QuickSettingsActivity). */
+    static volatile boolean homeVisible;
     /** Rebuild the tiles on the way back to Home only when apps changed meanwhile (TileRefresh). */
     private final TileRefresh tileRefresh = new TileRefresh();
     /** PackageManager's change counter at the last rebuild, to catch a package broadcast that never arrived. */
@@ -460,10 +498,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        density = getResources().getDisplayMetrics().density;
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         Config cfg = Config.load(this);
+        // glass_controls: before the layout, whose pills and menus take their look from it (styles.xml, Controls).
+        glassControls = cfg.glassControls;
+        getTheme().applyStyle(glassControls ? R.style.Controls_Glass : R.style.Controls, true);
+        setContentView(R.layout.activity_main);
+        density = getResources().getDisplayMetrics().density;
         homeAppKeys = RemoteKeys.parseAppKeys(cfg.appKeys);
         clockFormat = cfg.clockFormat;
         ClockFormat.apply(getWindow().getDecorView(), clockFormat);
@@ -475,10 +516,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (cfg.restoreKeyServices) ServiceRepair.restore(this);
         settingsRevision = settingsRevision();
         applyViewInputsHandler(cfg.handleViewInputs);
+        applyPhoneRemotePanel(cfg.phoneRemote);
         settingsKeycodes = cfg.settingsKeycodes;
         settingsKeyPanel = cfg.settingsKeyPanel;
         settingsKeyClearTask = cfg.settingsKeyClearTask;
         COLUMNS = cfg.columns;
+        // dock_fit: a one-row dock has as many slots as it has apps, so it always spans the screen with even gaps,
+        // whatever the theme's column count says (see fitDock).
+        dockFit = cfg.dockFit;
+        if (dockFit && cfg.singleRow && cfg.dockRow) {
+            int fit = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getInt(DOCK_FIT, 0);
+            if (fit > 0) COLUMNS = fit;
+        }
         animations = cfg.animations;
         advancedEffects = cfg.animations && cfg.advancedEffects;
         reducedMotion = cfg.reducedMotion;
@@ -518,14 +567,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
+        homeEntrance = cfg.homeEntrance;
+        screensaverHandoff = cfg.screensaverHandoff;
+        dateWeather = cfg.dateWeather;
+        if (homeEntrance) holdDock();
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
         ambient = findViewById(R.id.ambient);
+        // flow_backdrop: the flowing backdrop (FlowView, below) takes the plain glow's place in the layout. Not on the
+        // cinematic shelf, which keeps its still glow, and a chosen wallpaper wins: the flowing backdrop has a floor
+        // of its own and would cover it.
+        if (cfg.flowBackdrop && cfg.ambientGlow && !cfg.cinematicHome
+                && !(cfg.wallpaperEnabled && !cfg.wallpapers.isEmpty())) {
+            ambient = FlowView.replace(ambient);
+        }
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
         // a fade renders it into a full-screen offscreen buffer first.
         ambient.forceHasOverlappingRendering(false);
         ambientGlow = cfg.ambientGlow;
-        glowSnap = cfg.glowSnap;
+        // The flowing backdrop takes a new app's colours by flowing to them itself, so the dip-and-swap fades are off,
+        // and it stays lit when focus leaves the tiles.
+        flow = ambient instanceof FlowView ? (FlowView) ambient : null;
+        if (flow != null) flow.setStill(!cfg.animations || cfg.reducedMotion);
+        glowSnap = cfg.glowSnap || flow != null;
         appGlow = cfg.appGlow;
         if (!ambientGlow) ambient.setVisibility(View.GONE);
         heroName = findViewById(R.id.heroName);
@@ -618,6 +682,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         libraryExcludedApps = new HashSet<>(cfg.libraryExcludedApps);
 
         grid = findViewById(R.id.grid);
+        // dock_overhang: the grid, and with it the dock band, reaches this far past the top bar on each side, which
+        // makes the tiles larger. Rounded to whole pixels as a layout's dp margin is (getDimensionPixelSize).
+        if (cfg.dockOverhang > 0) {
+            ViewGroup.MarginLayoutParams wide = (ViewGroup.MarginLayoutParams) ((View) grid.getParent()).getLayoutParams();
+            int overhang = Math.round(cfg.dockOverhang * density);
+            wide.setMarginStart(-overhang);
+            wide.setMarginEnd(-overhang);
+        }
         rtlAppGrid = getResources().getBoolean(R.bool.rtl_app_grid);
         // Mirror only the app grid; the header and other locales keep their own layouts.
         // single_row: one span laid out sideways, so the same adapter, glass and dock band serve a scrolling row.
@@ -743,10 +815,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                             RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(pos);
                             View card = vh == null ? null : vh.itemView.findViewById(R.id.card);
                             if (card != null && card.isFocused()) onTileFocused(pos, card);
+                            releaseDock();
                         }
                     });
                     grid.requestLayout();
                 });
+                else releaseDock();
+            } else {
+                releaseDock();
             }
             // Cold start or column count > 4: the first focus can run before the grid has its final width or
             // padding, leaving the glass at the XML design size until a key is pressed.
@@ -849,8 +925,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         boolean buttonPanel = cfg.settingsButtonPanel;
         btnSettings.setOnClickListener(v -> {
-            if (launcherSettingsButton) startActivityForResult(
-                    new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+            if (launcherSettingsButton) openLauncherSettings();
             // settings_button_panel: the on-screen button opens the same quick panel as settings_key_panel's keys.
             else if (buttonPanel) open(new Intent(this, QuickSettingsActivity.class));
             else open(systemIntent(Settings.ACTION_SETTINGS));
@@ -1007,6 +1082,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /**
+     * phone_remote: switch PhoneRemotePanel, the exported way into QuickSettingsActivity for the phone-remote
+     * helper app, on or off. Disabled in the manifest, so on a TV without the key no other app can open the panel;
+     * written only when the state differs, as for handle_view_inputs.
+     */
+    private void applyPhoneRemotePanel(boolean on) {
+        ComponentName panel = new ComponentName(this, "com.gathin.tvhome.PhoneRemotePanel");   // the manifest's alias
+        PackageManager pm = getPackageManager();
+        int want = on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
+        if (pm.getComponentEnabledSetting(panel) != want) {
+            pm.setComponentEnabledSetting(panel, want, PackageManager.DONT_KILL_APP);
+        }
+    }
+
+    /**
      * VIEW_INPUTS, forwarded by InputsRequestActivity while handle_view_inputs is on: open the Inputs menu once
      * the pill is on screen. The intent is replaced so a later recreate() does not
      * open it again. Nothing to do when the TV has no inputs to list (the pill is hidden then).
@@ -1060,8 +1149,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean openLauncherSettingsIfAsked(Intent intent) {
         if (intent == null || !ACTION_LAUNCHER_SETTINGS.equals(intent.getAction())) return false;
         setIntent(new Intent(Intent.ACTION_MAIN));
-        startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+        openLauncherSettings();
         return true;
+    }
+
+    /**
+     * Every way into Launcher settings comes here. With glass_controls its glass panel lies over Home, so the bars
+     * step aside first (onActivityResult brings them back), or Home's text would show through the panel's.
+     */
+    private void openLauncherSettings() {
+        if (glassControls) clearStage();
+        startActivityForResult(new Intent(this, LauncherSettingsActivity.page(glassControls)),
+                LAUNCHER_SETTINGS_REQUEST);
     }
 
     /**
@@ -1072,6 +1171,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        restartDreamCountdown();   // the Home key counts as a key for the TV's screensaver timeout too
+        if (barsAway && !ACTION_LAUNCHER_SETTINGS.equals(intent.getAction())) playEntrance();
         if (openLauncherSettingsIfAsked(intent)) return;
         if (openLibraryIfAsked(intent)) return;
         if (openInputsIfAsked(intent)) return;
@@ -1102,6 +1203,287 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         updateClockVisibility();
         clockRefresh.start();   // with timeReceiver: while Home is visible, paused or not
         tileRefresh.onStart();
+        homeVisible = true;
+        if (homeEntrance) {
+            settleGlass();
+            // Not while Launcher settings is still open over Home (Back from TV settings opened in it, or the TV
+            // woken): the bars stay away until the panel closes (onActivityResult).
+            if (!stageCleared) playEntrance(true);
+        }
+    }
+
+    /** How far the entrance below has the dock pushed down at this moment, in px. */
+    private float dockSlide;
+    private ValueAnimator entrance;
+    /** 0 with the top bar and the dock in place, 1 with both slid off the screen. */
+    private float slidOut;
+    /** The bars have left, for the screensaver or for Launcher settings, and are not on their way back. */
+    private boolean barsAway;
+    /** How long before the TV's screensaver timeout the bars start to leave, and how long Home waits for it. */
+    private static final long DREAM_LEAD_MS = 900, DREAM_WAIT_MS = 5000;
+
+    /** The bars come back from wherever their leave got to (a key, or Launcher settings closing). */
+    private void playEntrance() {
+        playEntrance(false);
+    }
+
+    /**
+     * The entrance: each time Home comes up, the top bar slides in from above and the dock from below.
+     * @param fromOut start fully off the screen (Home starting); otherwise from where the bars are now, so a
+     *                leave cut short turns round instead of jumping out and back in.
+     */
+    private void playEntrance(boolean fromOut) {
+        stageCleared = false;
+        root.removeCallbacks(returnFromDream);
+        barsAway = false;
+        slideBars(false, true, fromOut);
+    }
+
+    /**
+     * The top bar and the dock slide and fade in (home_entrance, from onStart, so closing a dropdown, a see-through
+     * window over Home, does not replay it) or, just before the screensaver (screensaver_handoff), slide and fade
+     * away while Home goes to black. The screensaver then opens out of black, so nothing cuts. With glass_controls
+     * they also step aside for Launcher settings' glass panel (clearStage). None of this runs with all three off.
+     */
+    private void slideBars(boolean away) {
+        slideBars(away, true);
+    }
+
+    /** Launcher settings opens as a glass panel over Home: the bars step aside, and return when it closes. */
+    private void clearStage() {
+        stageCleared = true;
+        root.removeCallbacks(returnFromDream);   // a screensaver's wait must not bring them back under the panel
+        barsAway = true;
+        slideBars(true, false);
+    }
+
+    private void slideBars(boolean away, boolean dark) {
+        slideBars(away, dark, false);
+    }
+
+    /** @param fromOut for the way in: start fully off the screen and unseen rather than from where the bars are. */
+    private void slideBars(boolean away, boolean dark, boolean fromOut) {
+        if (entrance != null) entrance.cancel();
+        slideViews();
+        // The shade is about to uncover Home (or never covered it): the backdrop it hid comes back first.
+        if (!(away && dark)) showBackdrop();
+        if (!animations || reducedMotion) {
+            // No motion: the end state at once, so Launcher settings never lies over the bars. The screensaver's
+            // leave does not come here (leaveForDream), as a Home gone black at once would only look broken.
+            entering = false;
+            placeBars(away ? 1f : 0f, away ? 0f : 1f);
+            shade.setAlpha(away && dark ? 1f : 0f);
+            shade.setVisibility(away && dark ? View.VISIBLE : View.GONE);
+            return;
+        }
+        if (!away && fromOut) placeBars(1f, 0f);
+        float shadeFrom = shade.getAlpha(), shadeTo = away && dark ? 1f : 0f;
+        // From where the bars are now: a turn halfway keeps their place and their opacity.
+        float seenFrom = slideBar.getAlpha();
+        ValueAnimator run = ValueAnimator.ofFloat(slidOut, away ? 1f : 0f);
+        entrance = run;
+        run.setDuration(away ? 700 : 520);
+        run.setInterpolator(away ? new android.view.animation.AccelerateInterpolator(1.5f)
+                : new android.view.animation.DecelerateInterpolator(1.5f));
+        run.addUpdateListener(a -> {
+            // Opacity follows the clock, not the position: full at 80% of the way in, gone at 80% of the way out.
+            float part = Math.min(1f, a.getAnimatedFraction() / 0.8f);
+            placeBars((float) a.getAnimatedValue(), away ? seenFrom * (1f - part) : seenFrom + (1f - seenFrom) * part);
+            shade.setAlpha(shadeFrom + (shadeTo - shadeFrom) * a.getAnimatedFraction());
+        });
+        run.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator a) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                // The layers were only for fading whole groups in one piece; at rest they would hold memory.
+                if (entrance != run) return;
+                entering = false;
+                slideBar.setLayerType(View.LAYER_TYPE_NONE, null);
+                slideGrid.setLayerType(View.LAYER_TYPE_NONE, null);
+                if (!away) shade.setVisibility(View.GONE);
+                // Under the black shade nothing of the backdrop shows: stop it drawing until the bars return.
+                else if (dark && !cancelled) hideBackdrop();
+            }
+        });
+        // One texture per group while it moves: the fade is then one blend, not one per button and tile.
+        slideBar.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        slideGrid.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        shade.setVisibility(View.VISIBLE);
+        entering = !away;
+        run.start();
+    }
+
+    /** The backdrop was hidden under the black shade (hideBackdrop). */
+    private boolean backdropHidden;
+
+    private void hideBackdrop() {
+        if (ambient.getVisibility() != View.VISIBLE) return;   // GONE without ambient_glow: stays so
+        ambient.setVisibility(View.INVISIBLE);   // FlowView stops its frames while not shown
+        backdropHidden = true;
+    }
+
+    private void showBackdrop() {
+        if (!backdropHidden) return;
+        backdropHidden = false;
+        ambient.setVisibility(View.VISIBLE);
+    }
+
+    private View slideBar, slideGrid, shade;
+
+    private void slideViews() {
+        if (slideBar != null) return;
+        slideBar = (View) findViewById(R.id.leftBlock).getParent();   // the top bar
+        slideGrid = (View) findViewById(R.id.grid).getParent();   // the grid's clipping wrapper, with the dock
+        // Home fades to black under this just before the screensaver: over everything the layout has, as its last view.
+        shade = new View(this);
+        shade.setBackgroundColor(0xFF000000);
+        shade.setAlpha(0f);
+        shade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        root.addView(shade, root.indexOfChild(glass) + 1, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /**
+     * A new Home lays its dock row out at the top of the grid first and moves it down to its place a frame or two
+     * later (the padding that parks it is only known inside the first layout). Until then the dock stays unseen.
+     */
+    private boolean dockHeld;
+
+    private void holdDock() {
+        slideViews();
+        dockHeld = true;
+        slideGrid.setAlpha(0f);
+        root.postDelayed(this::releaseDock, 800);   // whatever happens, it shows
+    }
+
+    private void releaseDock() {
+        if (!dockHeld) return;
+        dockHeld = false;
+        if (!entering) slideGrid.animate().alpha(1f).setDuration(160).start();
+    }
+
+    /** The entrance is running. */
+    private boolean entering;
+    /** Until when (uptime) the glass is checked against its tile every frame. */
+    private long settleUntil;
+
+    private boolean settling() {
+        return entering || android.os.SystemClock.uptimeMillis() < settleUntil;
+    }
+
+    /**
+     * Home coming up lays its dock row out over a few frames (its place at the bottom arrives after the tiles
+     * have their size), and a focus in between put the glass in the middle of the screen until it glided home.
+     * For a short while the glass is checked against its tile every frame and put right at once (home_entrance).
+     */
+    private void settleGlass() {
+        if (!homeEntrance) return;
+        boolean running = android.os.SystemClock.uptimeMillis() < settleUntil;
+        settleUntil = android.os.SystemClock.uptimeMillis() + 700;
+        if (!running) root.postOnAnimation(keepGlassOnTile);
+    }
+
+    private final Runnable keepGlassOnTile = new Runnable() {
+        @Override
+        public void run() {
+            if (isDestroyed() || !started) return;
+            refitGlass();
+            if (android.os.SystemClock.uptimeMillis() < settleUntil) root.postOnAnimation(this);
+        }
+    };
+    /** Launcher settings is open over Home; Home resumes for a moment on the way there, which is no return. */
+    private boolean stageCleared;
+
+    /** Puts the top bar, the dock and what belongs to them at one point of the slide (0 in place, 1 gone), this visible. */
+    private void placeBars(float out, float seen) {
+        slidOut = out;
+        slideBar.setTranslationY(-150 * density * out);
+        slideBar.setAlpha(seen);
+        slideDock(220 * density * out);
+        slideGrid.setAlpha(dockHeld ? 0f : seen);
+        if (glassShown) glass.setAlpha(dockHeld ? 0f : seen * seen);
+        if (heroShown) hero.setAlpha(seen);
+    }
+
+    /** No screensaver came (something holds the screen awake): Home comes back. */
+    private final Runnable returnFromDream = () -> {
+        if (barsAway && !stageCleared) playEntrance();
+    };
+
+    /** A moment before the TV's own screensaver timeout runs out with Home in front: clear the stage for it. */
+    private final Runnable leaveForDream = () -> {
+        // Without motion nothing would move, and the key that brings the bars back would be eaten for nothing.
+        if (!resumed || !hasWindowFocus() || barsAway || !animations || reducedMotion) return;
+        barsAway = true;
+        slideBars(true);
+        root.postDelayed(returnFromDream, DREAM_WAIT_MS);
+    };
+
+    /** Counts from the last key, as the TV does for its screensaver (the "When to start" time in its settings). */
+    private void restartDreamCountdown() {
+        if (!screensaverHandoff) return;
+        root.removeCallbacks(leaveForDream);
+        if (!resumed) return;
+        long timeout = Settings.System.getLong(getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT, 0);
+        if (timeout > 5000) root.postDelayed(leaveForDream, timeout - DREAM_LEAD_MS);
+    }
+
+    /** Moves the dock, and the focus glass with it, as a grid scroll does. */
+    private void slideDock(float y) {
+        float by = y - dockSlide;
+        dockSlide = y;
+        slideGrid.setTranslationY(y);
+        if (!glassShown) return;
+        glassTargetY += by;
+        glassScrollShift += by;
+        glass.setTranslationY(glass.getTranslationY() + by);
+    }
+
+    /** The date's own format, kept so the weather can be written after it. */
+    private String dateFormat;
+
+    /** date_weather: the weather app's provider (and its manifest <queries> entry), with a "brief" column. */
+    private static final String WEATHER_AUTHORITY = "com.gathin.auraclock.weather";
+
+    /**
+     * date_weather: the weather after the date ("THURSDAY 3 DECEMBER  ·  0°C  CLEAR"), read from a weather app (the
+     * Aura Clock screensaver app), which fetches it; the launcher itself still has no internet permission. A
+     * first query can start that app's reading, so one more follows a little later. Without the app nothing is
+     * asked, and the date is its own again.
+     */
+    private void showWeather(boolean again) {
+        if (getPackageManager().resolveContentProvider(WEATHER_AUTHORITY, 0) == null) {
+            if (dateFormat != null) showBrief("", false);   // the app went away since the last look
+            return;
+        }
+        new Thread(() -> {
+            String brief = "";
+            try (android.database.Cursor row = getContentResolver().query(
+                    android.net.Uri.parse("content://" + WEATHER_AUTHORITY), null, null, null, null)) {
+                if (row != null && row.moveToFirst()) brief = row.getString(row.getColumnIndexOrThrow("brief"));
+            } catch (RuntimeException noApp) {
+                // An older app without the column, or one that went away meanwhile.
+            }
+            String text = brief == null ? "" : brief;
+            runOnUiThread(() -> showBrief(text, again));
+        }, "weather").start();
+    }
+
+    private void showBrief(String text, boolean again) {
+        android.widget.TextClock date = findViewById(R.id.date);
+        if (date == null) return;
+        if (dateFormat == null) dateFormat = String.valueOf(date.getFormat24Hour());
+        String format = text.isEmpty() ? dateFormat
+                : dateFormat + "'   \u00B7   " + text.replace("'", "''") + "'";
+        date.setFormat12Hour(format);
+        date.setFormat24Hour(format);
+        if (again) date.postDelayed(() -> { if (resumed) showWeather(false); }, 8000);
     }
 
     @Override
@@ -1109,6 +1491,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onResume();
         resumed = true;
         inFront = true;
+        // No settleGlass() here: closing a dropdown resumes Home with the row where it was, and the glass should
+        // glide to the next tile, not jump. onStart and reloadApps arm it when the row is laid out again.
+        if (barsAway && !stageCleared) playEntrance();   // back from a screensaver that left Home started
+        restartDreamCountdown();
+        if (dateWeather) showWeather(true);
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
             recreate();
@@ -1137,6 +1524,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             default:
                 break;
         }
+        adapter.tellRemote();   // phone_remote: keeps the phone remote's helper running
+        tellFocusSoon();
         if (openLiveTvAfterBoot()) return;
         updateGreeting();
         updatePanel();
@@ -1181,6 +1570,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == LAUNCHER_SETTINGS_REQUEST && barsAway) playEntrance();
         if (requestCode == LAUNCHER_SETTINGS_REQUEST && resultCode == RESULT_OK
                 && data != null && data.getBooleanExtra(LauncherSettingsActivity.EXTRA_REORDER, false)) {
             getIntent().putExtra(LauncherSettingsActivity.EXTRA_REORDER, true);
@@ -1223,11 +1613,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final int returnSlot = lastFocused;
         final boolean restoreFocus = appLibrary == null && (animate || grid.hasFocus());
         if (restoreFocus) {
+            settleGlass();
             glassShown = false;
             glass.setAlpha(0f);
             heroShown = false;
             hero.setAlpha(0f);
-            ambient.setAlpha(0f);
+            if (flow == null) ambient.setAlpha(0f);
             heroArt.animate().cancel();
             heroArt.setAlpha(0f);
         }
@@ -1286,6 +1677,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cards = moduleCards ? CardFeature.run(() -> Cards.discover(this, hiddenApps,
                 () -> Cards.load(Cards.storeFile(this)), leanback), none) : none;
         adapter.reload(cards.isEmpty() ? none : CardFeature.run(() -> Cards.shown(cards), none), leanback);
+        if (fitDock()) return;
         lastFocusedKey = returnKey;
         lastFocused = returnSlot;
         packageSequence = currentPackageSequence(packageSequence);
@@ -1314,6 +1706,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public void onUserInteraction() {
         super.onUserInteraction();
         restartIdleClock();
+        restartDreamCountdown();
     }
 
     private void restartIdleClock() {
@@ -1331,6 +1724,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         RemoteKeys.release(this);
         cancelHoldOk();
         root.removeCallbacks(showIdleClock);
+        root.removeCallbacks(leaveForDream);
+        root.removeCallbacks(returnFromDream);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
         stopAmbientAnimation();
@@ -1355,6 +1750,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onStop() {
         super.onStop();
         started = false;
+        homeVisible = false;
         unregisterReceiver(timeReceiver);
         clockRefresh.stop();
         handler.removeCallbacks(clockCheck);
@@ -1394,6 +1790,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
+            // Keys pressed in a menu or dialog over Home never reach onUserInteraction here, but the TV counts them.
+            restartDreamCountdown();
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
             showCardPrompt();
@@ -1465,6 +1863,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public boolean dispatchKeyEvent(KeyEvent event) {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
+        // A key while the bars are away and no screensaver came: back they come, and the key did only that.
+        // Not while Launcher settings is on its way up over Home: that key would bring the bars back under it.
+        if (barsAway) {
+            if (!stageCleared && event.getAction() == KeyEvent.ACTION_DOWN) playEntrance();
+            return true;
+        }
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
         // Vendor keys (TCL Netflix button, 4062) never reach the key services, only the focused window, so their
         // "hold:" entries run here too or nowhere. Only while resumed: onPause releases Home's holds, and a DOWN
@@ -1862,7 +2266,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         float x = r.exactCenterX() - w / 2f;
         // advanced_effects lifts a focused grid tile by 4dp and the glass follows it; dock tiles stay put (#2135).
         boolean lifted = advancedEffects && !DockSlots.inDockRow(dockRow, singleRow, position, COLUMNS);
-        float y = r.exactCenterY() - h / 2f - (lifted ? 4f * density : 0f);
+        // The rect above is from layout positions, so it misses the entrance slide the dock may be in the middle of.
+        float y = r.exactCenterY() - h / 2f - (lifted ? 4f * density : 0f) + dockSlide;
 
         ViewGroup.LayoutParams lp = glass.getLayoutParams();
         if (lp.width != (int) w || lp.height != (int) h || card.getWidth() != glassCardW) {
@@ -1889,10 +2294,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             springY.cancel();
             glass.setTranslationX(x);
             glass.setTranslationY(y);
-            if (animations && !reducedMotion) glass.animate().alpha(1f).setDuration(180).start();
+            // While Home settles the first place can be a wrong one for a few frames: it shows a moment later.
+            if (animations && !reducedMotion) glass.animate().alpha(1f).setStartDelay(settling() ? 120 : 0).setDuration(180).start();
             else glass.setAlpha(1f);
             glassShown = true;
-        } else if (!animations) {
+        } else if (!animations || settling()) {
+            // Home has just come up and the dock's row is still finding its place: put the glass there, no glide.
             springX.cancel();
             springY.cancel();
             glass.setTranslationX(x);
@@ -1952,6 +2359,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void showHero(int position, float dockTopInRoot) {
         String label = adapter.labelAt(position);
         int color = adapter.ambientColorAt(position);
+        glowPosition = position;
+        tellFocusSoon();
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
         boolean changed = !label.contentEquals(heroName.getText());
         if (cinematic && heroArtAlpha > 0f) showHeroArt(position);
@@ -2148,6 +2557,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private final Runnable tellFocus = () -> {
+        if (adapter != null) adapter.tellFocus(glowPosition);
+    };
+
+    /** phone_remote: tells the helper the focused app once the focus rests, not for every tile a held key passes. */
+    private void tellFocusSoon() {
+        handler.removeCallbacks(tellFocus);
+        handler.postDelayed(tellFocus, 120);
+    }
+
     /**
      * The glow used to be a full-screen radial GradientDrawable. On Android 10 that drawable is
      * drawn on the CPU, so fading it for half a second redrew 1920×1080 every frame and the
@@ -2156,6 +2575,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * so changing apps neither repaints it on the CPU (about 11 ms) nor uploads it again.
      */
     private void setAmbient(int color) {
+        if (flow != null) {
+            ambientColor = color;
+            flow.setPalette(adapter.paletteAt(glowPosition));
+            return;
+        }
         if (color == ambientColor && ambient.getBackground() != null) return;
         ambientColor = color;
         BitmapDrawable glow = (BitmapDrawable) ambient.getBackground();
@@ -2231,6 +2655,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void showGlowOnly(int position) {
         int color = adapter.ambientColorAt(position);
+        glowPosition = position;
+        tellFocusSoon();
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -2269,11 +2695,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroShown = false;
         if (animations && !reducedMotion) {
             hero.animate().alpha(0f).setDuration(160).start();
-            if (ambientGlow) ambient.animate().alpha(0f).setDuration(300).start();
+            if (ambientGlow && flow == null) ambient.animate().alpha(0f).setDuration(300).start();
             heroArt.animate().alpha(0f).setDuration(300).start();
         } else {
             hero.setAlpha(0f);
-            ambient.setAlpha(0f);
+            if (flow == null) ambient.setAlpha(0f);
             heroArt.setAlpha(0f);
         }
     }
@@ -2282,7 +2708,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!glassShown) return;
         glassShown = false;
         glass.animate().cancel();
-        if (animations && !reducedMotion) glass.animate().alpha(0f).setDuration(160).start();
+        if (animations && !reducedMotion) glass.animate().alpha(0f).setStartDelay(0).setDuration(160).start();
         else glass.setAlpha(0f);
     }
 
@@ -3737,7 +4163,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         addInputRow(rows, popup, R.drawable.ic_swap_vert, getString(R.string.reorder), -1, this::toggleReorder);
         if (launcherSettingsButton) {
             addInputRow(rows, popup, R.drawable.ic_home_settings_pill, getString(R.string.launcher_settings), -1,
-                    () -> startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
+                    this::openLauncherSettings);
         } else {
             addInputRow(rows, popup, R.drawable.ic_settings, getString(R.string.settings), -1,
                     () -> open(systemIntent(Settings.ACTION_SETTINGS)));
@@ -3754,8 +4180,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        if (!launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings, () -> startActivityForResult(
-                new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
+        if (!launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings, this::openLauncherSettings);
         // Firmware that ships its own settings app next to the AOSP one (Xiaomi China is one): the
         // vendor app holds pages the AOSP settings has no row for, such as Account & Security with
         // the ADB switch. Offered here only while one of them is installed.
@@ -3911,6 +4336,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (at[1] + card.getHeight() + gap + height <= root.getHeight()) {
             dropIn(popup, panel, card, Gravity.START);
         } else {
+            // Above a dock tile a clear glass menu (glass_controls) lies over the app's big name, which would read
+            // through its rows: the name steps out while the menu is open and comes back when it closes.
+            if (heroShown && glassControls) {
+                // Only the opacity: a cancel would stop a name change halfway (its slide and its new text).
+                hero.animate().alpha(0f).setDuration(reducedMotion || !animations ? 0 : 160).start();
+                popup.setOnDismissListener(() -> {
+                    if (openPopup == popup) openPopup = null;
+                    if (heroShown && !barsAway) {
+                        hero.animate().alpha(1f).setDuration(reducedMotion || !animations ? 0 : 200).start();
+                    }
+                });
+            }
             panel.setAlpha(0f);
             panel.setPivotY(height);
             panel.setScaleY(0.92f);

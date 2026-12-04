@@ -16,8 +16,28 @@
 </p>
 
 <p align="center">
-  <a href="docs/PRESS.md"><img src="docs/card.jpg" alt="529 TV models · 145 brands · 32 languages · 575 KB launcher. Featured in TechCrunch, TechRadar, Tom's Guide, Mashable, Android Authority, XDA, FlatpanelsHD, It's FOSS, Phandroid, GIGAZINE, Xataka, WinFuture, Frandroid, Macitynet, Techaeris, TechPP and 579 more: 595 articles from 58 countries. Before: stock Google TV home with a sponsored ad. After: the Clean Your TV launcher. #1 trending repo of the week, Oct 19–25 2026, via trendshift.io." width="800"></a>
+  <a href="docs/PRESS.md"><img src="docs/card.jpg" alt="529 TV models · 145 brands · 32 languages · 602 KB launcher. Featured in TechCrunch, TechRadar, Tom's Guide, Mashable, Android Authority, XDA, FlatpanelsHD, It's FOSS, Phandroid, GIGAZINE, Xataka, WinFuture, Frandroid, Macitynet, Techaeris, TechPP and 579 more: 595 articles from 58 countries. Before: stock Google TV home with a sponsored ad. After: the Clean Your TV launcher. #1 trending repo of the week, Oct 19–25 2026, via trendshift.io." width="800"></a>
 </p>
+
+## This fork
+
+This fork adds a few things around one NVIDIA SHIELD TV setup. Everything else below is the upstream project.
+
+<p align="center"><img src="themes/xiaomiao/screenshot.jpg" width="640" alt="The xiaomiao theme: one frosted-glass dock row over a flowing backdrop in the focused app's colours"></p>
+
+- **[xiaomiao theme](themes/README.md#xiaomiao)**: every app in one frosted-glass dock row, a slow flowing
+  backdrop in the focused app's colours, glass buttons, dropdowns and settings panels, a volume capsule and a
+  soft hand-off to the screensaver. Made only of this launcher's switches, which are off by default, so it works
+  on any Android TV: install the launcher from this repository with
+  `INPUT_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 TV_HOST=<tv ip> launcher/build-and-install.sh`, then
+  `TV_HOST=<tv ip> tools/theme.sh themes/xiaomiao`.
+- **[Phone remote](remote/)**: an Android app for the Shield with a swipe pad, typing, the Shield's apps, a Now
+  Playing strip with seeking, a lock-screen media card, quick settings tiles and home-screen widgets. No cloud:
+  phone and Shield talk on the home Wi-Fi after pairing with a code shown on the TV.
+- **[Shield companions](shield/)**: a helper that hides the Shield's own volume slider and is the remote's Shield
+  end, the Aura Clock screensaver with the weather, a network menu, the
+  [Bluetooth Connect](addons/bluetooth-connect/) add-on extended to every paired device with search, pairing and
+  forgetting, a debloat list, and `shield/build-and-install.sh` and `shield/restore.sh` to set it all up or undo it.
 
 ## Start here
 
@@ -211,7 +231,7 @@ tools/venv/bin/python -I tools/wallpaper_prep.py ~/Pictures/trip mytheme/wallpap
 | [`tools/flamechart.py`](tools/flamechart.py) | Draws a before/after flame chart from those traces, for a pull request: one lane per thread on a shared time scale, the work a change targets in magenta with its total. Optional, like the trace tools. [Guide](tools/flamechart.md). |
 | [`tools/screendiff.py`](tools/screendiff.py) | Compares a before and an after screenshot pixel by pixel, leaving out the clock or anything you mask, and writes the pair with your Wi-Fi name blurred. Optional, like the trace tools. [Guide](tools/screendiff.md). |
 | [`tools/race_calendar.py`](tools/race_calendar.py) | Writes this season's F1 calendar into a theme for race-weekend mode, from the free Jolpica API. |
-| [`launcher/build-and-install.sh`](launcher/build-and-install.sh) | Builds a shrunk release (about 575 KB), installs it, switches Home, and rolls back if Home does not land on it. |
+| [`launcher/build-and-install.sh`](launcher/build-and-install.sh) | Builds a shrunk release (about 602 KB), installs it, switches Home, and rolls back if Home does not land on it. |
 
 The scripts never leave the TV without a Home app: they only disable a stock launcher they recognise,
 and skip the Home app in a list until another launcher answers HOME. Your own lists can live outside
@@ -275,7 +295,7 @@ debloat list. What the audit cannot do is prove intent: [docs/privacy.md](docs/p
 
 ## The launcher
 
-A small native home screen for Android TV: **about 575 KB**, plain Java, built for TVs with 1 GB of RAM.
+A small native home screen for Android TV: **about 602 KB**, plain Java, built for TVs with 1 GB of RAM.
 No blur, no video, no network permission, no background services. The **TV** needs Android 8.0 (API 26)
 or newer, the `minSdk` in [`launcher/app/build.gradle`](launcher/app/build.gradle); what is left on an older
 set is in [Troubleshooting](docs/TROUBLESHOOTING.md).
@@ -284,7 +304,7 @@ set is in [Troubleshooting](docs/TROUBLESHOOTING.md).
 |---|---|
 | **Configure** | Dock order, hidden apps, Live TV app, 4 to 7 tiles per row, reduced motion. All in [`config.xml`](launcher/app/src/main/res/values/config.xml) |
 | **Settings on the TV** | Hold OK on Settings for launcher settings. Optional `launcher_settings_button` makes a normal click open them directly; TV settings remain on the settings page and their app tile. |
-| **Themes** | Background, wallpaper and layout from a `config.json` pushed over Wi-Fi, no rebuild. Thirty-four ship in [`themes/`](themes/), the built-in `default/` included |
+| **Themes** | Background, wallpaper and layout from a `config.json` pushed over Wi-Fi, no rebuild. Thirty-five ship in [`themes/`](themes/), the built-in `default/` included |
 | **32 languages** | Follows the TV's language, with a fully mirrored right-to-left layout for Hebrew |
 | **App library** | Optional: browse every installed app and add or remove Home shortcuts. See [the app library guide](docs/app-library.md) |
 | **Tile menu** | On by default (`tile_menu`): hold OK on a tile for Add to dock (with `dock_row`), Move and App info, plus Remove from Home when the app library is on. Off, holding OK opens App info |

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the top bar's pills, the menu rows and the dropdown panels are drawn with, set by the Controls styles
+         (styles.xml), so glass_controls can swap them all for their glass versions in one place. -->
+    <attr name="controlsPill" format="reference" />
+    <attr name="controlsPillText" format="reference|color" />
+    <attr name="controlsPillTextMid" format="reference|color" />
+    <attr name="controlsRow" format="reference" />
+    <attr name="controlsPanel" format="reference" />
+</resources>

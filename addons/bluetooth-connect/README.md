@@ -29,9 +29,11 @@ battery and a quiet guard but cannot connect or disconnect them.
 | Nearby devices (`BLUETOOTH_CONNECT`, Android 12+) | To list paired devices and connect or disconnect them. Granted by `install.sh`; otherwise the app asks once. |
 | Bluetooth (`BLUETOOTH`, Android 11 and older) | The same on older versions, granted at install. |
 | Bluetooth admin (`BLUETOOTH_ADMIN`, Android 11 and older) | Connecting and disconnecting a speaker on Android 9 to 11, granted at install. |
+| Nearby devices scanning (`BLUETOOTH_SCAN`, Android 12+, `neverForLocation`) | Searching for a new device to pair, for 12 seconds when you ask. Granted by `install.sh`; without it the search opens the TV's own pairing screen, or asks once where the TV has none. |
+| Location (`ACCESS_FINE_LOCATION`, Android 11 and older) | Android hands Bluetooth search results only to an app with this permission up to Android 11. Nothing reads the TV's location. Granted by `install.sh`; without it the search opens the TV's own pairing screen, or asks once where the TV has none. |
 
-No scanning, no location, no internet permission: nothing leaves the TV. No background service, telemetry, ads,
-accounts or libraries.
+The only scanning is the search you start, and nothing reads the TV's location. No internet permission: nothing
+leaves the TV. No background service, telemetry, ads, accounts or libraries.
 
 Tested on one Philips (TPV, MediaTek, Android 14) with a JBL PartyBox 110. It calls the A2DP profile's own connect
 and disconnect, which other firmware may refuse; the app then shows the error instead of the change.

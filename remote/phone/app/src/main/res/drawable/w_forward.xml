@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fast forward, where the TV's app does not let the phone seek (Glass.FORWARD). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#F2FFFFFF" android:strokeColor="#F2FFFFFF" android:strokeWidth="2.2" android:strokeLineJoin="round" android:pathData="M5.7,7.1 L11.65,12 L5.7,16.9 Z M12.7,7.1 L18.65,12 L12.7,16.9 Z" />
+</vector>

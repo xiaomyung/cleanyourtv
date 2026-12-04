@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aura Clock</string>
+    <!-- The place the weather line is for (city, latitude, longitude) comes from weather.* in this project's
+         local.properties, read by app/build.gradle. Its coordinates go to api.open-meteo.com at most every 30
+         minutes, and nothing else does. No city: no weather line, and no request is ever made. -->
+    <bool name="fahrenheit">false</bool>
+    <bool name="clock_24h">true</bool>
+</resources>

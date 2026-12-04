@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OK in the middle of the ring: the pad's glass as under a finger (Pad, pressed 0.25), full when pressed. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="60" android:exitFadeDuration="180">
+    <item android:state_pressed="true">
+        <shape android:shape="oval">
+            <gradient android:angle="270" android:startColor="#5BFFFFFF" android:endColor="#36FFFFFF" />
+            <stroke android:width="1dp" android:color="#98FFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <gradient android:angle="270" android:startColor="#37FFFFFF" android:endColor="#1BFFFFFF" />
+            <stroke android:width="1dp" android:color="#50FFFFFF" />
+        </shape>
+    </item>
+</selector>

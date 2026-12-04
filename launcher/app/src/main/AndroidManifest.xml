@@ -25,6 +25,10 @@
     <!-- Android 11+ package visibility: lets the launcher list the TV apps it shows as tiles, and the
          apps that declare a module card (docs/specs/card.md). -->
     <queries>
+        <!-- date_weather: a weather app's provider, whose line Home shows after the date while it is installed. -->
+        <provider android:authorities="com.gathin.auraclock.weather" />
+        <!-- phone_remote and volume_capsule: the phone-remote helper app (PhoneRemote), used only while it is installed. -->
+        <package android:name="com.gathin.boothelper" />
         <!-- The standard settings handlers, so package visibility doesn't hide them and send the pills to a vendor fallback by mistake. -->
         <intent>
             <action android:name="android.settings.SETTINGS" />
@@ -111,6 +115,14 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape" />
+        <!-- The same screen as a glass panel over Home (glass_controls). Its window is see-through, so Home stays
+             drawn under it: that is set in the manifest, which is why it is a second activity. No screenOrientation,
+             as on QuickSettingsActivity below: a translucent activity may not request one on Android 8.0 (#1122). -->
+        <activity
+            android:name=".LauncherSettingsPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.TvHome.Panel" />
         <!-- The system input switcher (com.android.tv.action.VIEW_INPUTS), which is what the remote's Input
              button becomes through the TV's Live TV app or InputKeyService. Disabled here and switched on by
              MainActivity only while handle_view_inputs is true (config.xml or a theme), for sets whose stock
@@ -139,6 +151,14 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
+        <!-- The same panel for the phone-remote helper app (phone_remote), which opens it with its shell rights
+             (am start -n com.gathin.tvhome/.PhoneRemotePanel). Disabled here and switched on by MainActivity only
+             while phone_remote is true, so on every other TV no other app can start the panel. -->
+        <activity-alias
+            android:name=".PhoneRemotePanel"
+            android:targetActivity=".QuickSettingsActivity"
+            android:exported="true"
+            android:enabled="false" />
         <activity
             android:name=".HomeSettingsActivity"
             android:exported="false"

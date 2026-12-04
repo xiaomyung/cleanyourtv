@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play/pause, as the remote's Play key (Glass.PLAY): also the play/pause tile's icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#F2FFFFFF" android:strokeColor="#F2FFFFFF" android:strokeWidth="2.2" android:strokeLineJoin="round" android:pathData="M4.3,6.4 L11.3,12 L4.3,17.6 Z M14.45,6.4 h1.05 v11.2 h-1.05 Z M18.65,6.4 h1.05 v11.2 h-1.05 Z" />
+</vector>

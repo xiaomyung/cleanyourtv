@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign on OK in the middle of the ring: one dot. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#F2FFFFFF" android:pathData="M12,8 a4,4 0 1,0 0.01,0 z" />
+</vector>

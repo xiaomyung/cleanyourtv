@@ -203,7 +203,7 @@ tools/theme.sh themes/aurora                                 # push a theme; --r
 | [`tools/flamechart.py`](tools/flamechart.py) | Pull request uchun shu izlardan oldin/keyin alanga diagrammasini chizadi: umumiy vaqt shkalasida ip boʻyicha bitta yoʻlak; oʻzgarish nishonga olgan ish jami bilan magenta rangda. Iz vositalari kabi ixtiyoriy. [Qoʻllanma](tools/flamechart.md). |
 | [`tools/screendiff.py`](tools/screendiff.py) | Oldin va keyin skrinshotlarni pikselma-piksel solishtiradi; soatni yoki maskalagan narsangizni tashlab ketadi va juftni Wi-Fi nomingiz xiralashtirilgan holda yozadi. Iz vositalari kabi ixtiyoriy. [Qoʻllanma](tools/screendiff.md). |
 | [`tools/race_calendar.py`](tools/race_calendar.py) | Poyga dam olish kuni rejimi uchun bu mavsumning F1 taqvimini bepul Jolpica API sidan mavzuga yozadi. |
-| [`launcher/build-and-install.sh`](launcher/build-and-install.sh) | Kichraytirilgan reliz (taxminan 575 KB) yigʻadi, oʻrnatadi, Home ni almashtiradi va Home unga oʻtmasa orqaga qaytaradi. |
+| [`launcher/build-and-install.sh`](launcher/build-and-install.sh) | Kichraytirilgan reliz (taxminan 602 KB) yigʻadi, oʻrnatadi, Home ni almashtiradi va Home unga oʻtmasa orqaga qaytaradi. |
 
 Skriptlar televizorni hech qachon Home ilovasiz qoldirmaydi: faqat taniydigan standart launcherni
 oʻchiradi va boshqa launcher HOME ga javob berguncha roʻyxatdagi Home ilovasini oʻtkazib yuboradi.
@@ -268,7 +268,7 @@ tushuntiradi.
 
 ## Launcher
 
-Android TV uchun kichik mahalliy bosh ekran: **taxminan 575 KB**, oddiy Java, 1 GB RAM li televizorlar uchun
+Android TV uchun kichik mahalliy bosh ekran: **taxminan 602 KB**, oddiy Java, 1 GB RAM li televizorlar uchun
 qilingan. Xiralik yoʻq, video yoʻq, tarmoq ruxsati yoʻq, fon xizmatlari yoʻq. **Televizor** Android 8.0 (API 26)
 yoki undan yangiroq boʻlishi kerak; bu [`launcher/app/build.gradle`](launcher/app/build.gradle) dagi `minSdk`.
 Eskiroq qurilmada nima qolgani [Nosozliklarni bartaraf etish](docs/TROUBLESHOOTING.md) da.
@@ -278,7 +278,7 @@ Eskiroq qurilmada nima qolgani [Nosozliklarni bartaraf etish](docs/TROUBLESHOOTI
 | **Sozlash** | Dock tartibi, yashirin ilovalar, Jonli TV ilovasi, qatoriga 4 dan 7 gacha katakcha, kamaytirilgan harakat. Hammasi [`config.xml`](launcher/app/src/main/res/values/config.xml) da |
 | **Televizordagi sozlamalar** | Launcher sozlamalari uchun Sozlamalar ustida OK ni bosib turing. Ixtiyoriy `launcher_settings_button` oddiy bosish ularni toʻgʻridan-toʻgʻri ochishini taʼminlaydi; televizor sozlamalari sozlamalar sahifasida va oʻz ilova katakchasida qoladi. |
 | **32 til** | Televizor tiliga ergashadi; ivrit uchun toʻliq oynalashtirilgan, oʻngdan chapga joylashuv |
-| **Mavzular** | Wi-Fi orqali yuborilgan `config.json` bilan fon, fon rasmi va joylashuv, qayta yigʻish yoʻq. Ichki `default/` bilan birga 34 ta mavzu [`themes/`](themes/) da keladi |
+| **Mavzular** | Wi-Fi orqali yuborilgan `config.json` bilan fon, fon rasmi va joylashuv, qayta yigʻish yoʻq. Ichki `default/` bilan birga 35 ta mavzu [`themes/`](themes/) da keladi |
 | **31 til** | Televizor tiliga ergashadi; ivrit uchun toʻliq oynalashtirilgan, oʻngdan chapga joylashuv |
 | **Ilovalar kutubxonasi** | Ixtiyoriy: oʻrnatilgan barcha ilovalarni koʻrib chiqing va Home yorliqlarini qoʻshing yoki olib tashlang. Qarang: [ilovalar kutubxonasi qoʻllanmasi](docs/app-library.md) |
 | **Katakcha menyusi** | Standart boʻyicha yoqilgan (`tile_menu`): Koʻchirish va Ilova maʼlumoti uchun katakchada OK ni bosib turing; ilovalar kutubxonasi yoqilganda Home dan olib tashlash ham chiqadi. Oʻchiqda OK ni bosib turish Ilova maʼlumotini ochadi |

@@ -72,6 +72,7 @@ updated. Add-ons with custom shell installers still need Bash; this native Windo
 | `twilight/` | Three original anime landscape wallpapers in `wallpapers/` (Mount Fuji twilight, seaside coastal train, ancient stone arch), rotating with caption under the buttons; frosted-glass dock at 60% opacity, ambient glow disabled so the artwork stays calm. See `twilight/CREDITS.md` | <img src="twilight/screenshot.jpg" width="320" alt="twilight theme"> |
 | `onyx/` | Deep `#0E0F12` OLED dark canvas with no wallpaper, greeting, or ambient glow; a 5-column dock with no band or title, rim-only focus highlight (`glass_style: rim`), no focus overshoot, icon-only top buttons, and the app library enabled. By [@socmarin](https://github.com/socmarin) | <img src="onyx/screenshot.jpg" width="320" alt="onyx theme"> |
 | `orba/` | The look of [Orba](https://github.com/btalal/orba), an OLED-friendly launcher: a midnight-blue wallpaper with cyan-to-violet light waves along the bottom edge, drawn in code, five floating tiles with no dock band, title or greeting, the focus glowing in each app's own colour with a soft halo and no overshoot, icon-only top buttons, rows that fade under the clock, and the clock over the waves after ten idle minutes | <img src="orba/screenshot.jpg" width="320" alt="orba theme"> |
+| `xiaomiao/` | Every app in one frosted-glass dock row at 50% opacity that fits its slots to the apps and reaches 30dp past the top bar on each side, with the band behind all of them and no grid rows below, over a slow flowing backdrop in the focused app's colours and a faint time-of-day sky; the focus glides without overshoot, the top bar and the dock slide in when Home comes up and step away into black just before the screensaver. Round icon-only buttons with no Wi-Fi pill, and the buttons, dropdowns, quick settings panel and Launcher settings in the dock's glass. The Settings button opens the quick settings panel, with a Sleep when idle row, so there is no TV Settings tile; with the remote's key helper on, volume changes show a glass capsule. Works on any Android TV; the optional companion apps it can use are listed under [xiaomiao](#xiaomiao). No wallpaper of its own | <img src="xiaomiao/screenshot.jpg" width="320" alt="xiaomiao theme"> |
 
 Every theme folder has a `screenshot.jpg` of Home with that theme on a real TV. `tools/theme.sh` never
 pushes it; it is only here so you can see a theme before you try it.
@@ -143,6 +144,7 @@ A new key needs one there in the same pull request.
 | `lunar_date` | bool | Show the lunisolar date under the Gregorian one, e.g. `LUNAR 13/9 · YEAR OF THE HORSE`, or `13/9 ÂM LỊCH · BÍNH NGỌ` in Vietnamese; a leap month is marked. Off by default |
 | `lunar_utc_offset` | 0 to 14 | Hours east of UTC the lunar calendar is computed for: `7` is the Vietnamese calendar, `8` the Chinese one, `9` the Korean one; they differ by a day now and then (and by a month in 1985). Unset: 7 when the TV is in Vietnamese, 9 in Korean, 8 otherwise |
 | `date_below_clock` | bool | The date (with the Shamsi and lunar lines) on its own line under the clock instead of beside it, for a top bar whose pills leave the date too little room (`false` by default) |
+| `date_weather` | bool | The weather after the date ("THURSDAY 3 DECEMBER · 0°C CLEAR"), read from a weather app that offers it as `content://com.gathin.auraclock.weather`; the launcher fetches nothing itself. Without such an app nothing is asked and the date stays as it is (`false` by default) |
 | `locale` | string | The language the launcher shows itself in, as a language tag (`"vi"`, `"pt-BR"`, `"ar-EG-u-nu-latn"` for Arabic with Western digits), instead of the TV's: for firmware with no menu entry for a language the launcher speaks (a China-market Xiaomi offers Chinese and English only). Empty by default, which follows the TV |
 | `greeting_name` | string | A name after the greeting, e.g. `"Mr. Trịnh"` for GOOD MORNING, MR. TRỊNH; empty for the greeting alone |
 | `show_greeting` | bool | The greeting above the clock (`true` by default); `false` hides it |
@@ -158,6 +160,8 @@ A new key needs one there in the same pull request.
 | `vpn_pill` | bool | The VPN as its own pill after the network pill instead of a badge inside it: solid green while a VPN is up, solid red "VPN off" while none is and `vpn_app` is installed, hidden otherwise. Pressing it opens `vpn_app` (without it, the App library, or VPN settings with `app_library` off); it keeps its label with `icon_only_buttons`; the network pill then opens Wi-Fi settings. Ignored with `top_menu`. A VPN app's kill switch holds a VPN up while the app says disconnected, so the pill stays green then (`false` by default) |
 | `icon_only_vpn` | bool | With `vpn_pill`, the VPN pill as a round icon button too, matching `icon_only_buttons`: an open lock on the plain glass button while no VPN is up, the closed lock in a green outline while one is, solid green only while focused, like the pill; "VPN" / "VPN off" become its TalkBack description (`false` by default) |
 | `animations` | bool | Basic focus, glass, title and tile entrance motion; true by default |
+| `home_entrance` | bool | Each time Home comes up, the top bar slides in from above and the dock from below, the dock held unseen until its row has its place. Needs `animations`, and not with `reduced_motion` (`false` by default) |
+| `screensaver_handoff` | bool | A moment before the TV's own screensaver timeout runs out with Home in front, the top bar and the dock slide away and Home fades to black, so the screensaver opens out of black; a key, or no screensaver after 5 s, brings them back, and that key does nothing else. With `glass_controls`, Launcher settings also gets a **Screensaver after, minutes** row (1, 2, 5, 10 or 30) for the TV's timeout, written only with `RESTORE_KEY_SERVICES=1`; without it a choice opens the TV's own screensaver screen. Needs `animations`, and not with `reduced_motion` (`false` by default) |
 | `advanced_effects` | bool | Optional lifted tile, icon zoom, smooth ambient colour and app opening effects; false by default |
 | `show_home_settings_shortcut` | bool | Keep the optional Default-home tile visible when the TV has a home picker; false by default |
 | `show_stats` | bool | One line under the clock with CPU, free memory and free storage. Off unless set |
@@ -183,6 +187,8 @@ A new key needs one there in the same pull request.
 | `settings_key_keycodes` | list of keycodes | Remote buttons that open Settings, for `HomeKeyService` (TCL Google TV gear: `[83]`). Every entry is a whole number of at least 1: one entry that is a word or a number under 1 and the launcher keeps `config.xml`'s list instead of yours, so no button is added, and tools/manage.py's `set` refuses such a list before writing it |
 | `settings_key_panel` | bool | Those buttons open a small quick settings panel (TV settings, Display, Network, Apps, Launcher settings) instead of the TV's Settings |
 | `settings_button_panel` | bool | The on-screen Settings button on Home opens the same quick settings panel instead of the TV's Settings (`false` by default) |
+| `sleep_idle_row` | bool | A **Sleep when idle** row in the quick settings panel: the TV's own "Put device to sleep" time, which OK steps through 15 min, 30 min, 1 hour, 2 hours and Never. Writing it needs `RESTORE_KEY_SERVICES=1` at install; without that grant OK opens the TV's own screen for it. The row's label and choices are in English only for now (`false` by default) |
+| `phone_remote` | bool | Works with the [Shield helper](../shield/helper/) app (`com.gathin.boothelper`), and only while it is installed: Home sends it the apps in Home's order, the quick settings panel it opens (`com.gathin.tvhome/.PhoneRemotePanel`, an entry the launcher switches on only while this key is on) sits in the screen's top corner over another app, Launcher settings' glass panel (`glass_controls`) has a **Pair phone remote** row, and `volume_capsule` covers the NVIDIA Shield's own volume slider until the helper has taken it away. Without the app nothing is sent and nothing shows (`false` by default) |
 | `settings_fallback_components` | list, `config.xml` only | Vendor screens tried in order when nothing usable answers the standard Settings action (Xiaomi China, TCL/FFALCON, and Fire OS, where the real menu lives in its launcher), each as `package/activity`; the first one whose package is installed wins, and when none is, the standard intent is sent anyway and may open nothing. Fire OS answers that intent with a `CTSDummy` stub, which counts as missing so the fallback runs. A package named here also has to be listed in the launcher's `<queries>` (Android 11 package visibility), so a set whose settings app is neither of these needs a build, not a theme push. Not read from a theme |
 | `restore_key_services` | bool | After a force stop of the launcher, Home puts the remote's accessibility helpers (`HomeKeyService`, `InputKeyService`) back on the enabled list, and cycles them when the list still names them but `accessibility_enabled` reads `0` (#3404); needs `RESTORE_KEY_SERVICES=1` (`-RestoreKeyServices` on Windows) on every install, since an install without it takes the grant back. Off by default |
 | `input_key_keycodes` | list of keycodes | More remote buttons that open the input switcher, for `InputKeyService` (`KEYCODE_TV` and `KEYCODE_TV_INPUT` always do). Every entry is a whole number of at least 1, and one the launcher cannot read as a keycode drops the whole list - tools/manage.py's `set` refuses one before writing it |
@@ -192,6 +198,7 @@ A new key needs one there in the same pull request.
 | `home_ignore_channel_keys` | bool | `true` makes Channel Up/Down do nothing while Home is in front, where they would otherwise open the TV's Live TV app (Sony BRAVIA, Android 9). Inside other apps the keys work as before, and no key helper is needed. Off by default. |
 | `consume_volume_keys` | bool | `true` makes the key helpers swallow Volume Up/Down and repeat a held one themselves (after 500 ms, every 60 ms). Use it on firmware that applies a volume key both before the helper and when the helper hands it back, so one tap moves two steps (TCL G03 / BeyondTV4, Android 11, #1100). Needs `key_filter` on. Off by default |
 | `volume_pauses_filter` | bool | `true` makes a volume change stop the key helpers filtering for 4 s. Use it on firmware that changes volume once per press while keys are filtered and never shows the volume keys to the helpers, so `consume_volume_keys` cannot help (Xiaomi MOEU0, Google TV 14): the first press steps once, a press or hold within 4 s repeats, and the remote buttons work again when the pause ends. Needs `key_filter` on; works alongside `gamepad_passthrough`. Off by default |
+| `volume_capsule` | bool | The key helper (`InputKeyService`, `INPUT_KEY_SERVICE=1`) shows its own volume capsule near the right edge on every volume change, over any app: glass filled to the level, with an icon for where the sound goes (the TV, headphones or Bluetooth). It changes no volume and does not hide the TV's own volume bar (`false` by default) |
 | `stock_home_redirect` | string | Stock launcher package; if the firmware turns it back on (XGIMI), its home screen is sent straight back here (`HOME_KEY_SERVICE=1`). The Home-key half (a stock home already on screen when Home is pressed, #1116) needs `key_filter` on: with `key_filter: false` it stays on the stock home until another app opens (#2779) |
 | `power_on_home` | bool | For firmware that opens the Live TV app (`live_tv_package`) by itself at every power-on (Changhong / Homwee): until the first key press after boot or screen-on, that Live TV window is sent back to Home (`HOME_KEY_SERVICE=1`). Ignored with `boot_to_live_tv`, or with Live TV as the Open on start app. Off by default |
 | `home_long_press_home` | bool | Every Home press opens Home, a held one too. Android turns a Home press held past 400 ms into ALL_APPS for the system-image launcher, which nothing answers once the stock launcher is disabled, so a firm press on a slow remote did nothing (Philips TPM191E, Android 12, where `long_press_timeout` does not move that limit). Needs `key_filter` (`HOME_KEY_SERVICE=1`), so held keys such as Volume Up/Down stop repeating, confirmed on that Philips; single presses still step. Off by default |
@@ -214,13 +221,57 @@ A new key needs one there in the same pull request.
 | `cinematic_art` | 0 to 100 | With `cinematic_home`, the opacity of the focused app's softened artwork (`50` by default); `0` leaves the wallpaper uncovered |
 | `dock_even_padding` | bool | The dock band's padding equals the gap between its tiles on all four sides, as far as the grid's edges leave room (`false` by default) |
 | `dock_glass` | bool | The dock band as light frosted glass like the top bar's pills (`false` by default); suits `sky_intensity` or a wallpaper, where the solid band reads as a dark slab |
+| `glass_controls` | bool | The top bar's buttons, the dropdown menus, the quick settings panel and the card prompt in the dock band's clear glass, with the dock highlight's glass and rim on the focused one instead of a solid white button. The focused dock app's name steps out while a menu lies over it, the quick settings panel drops in from under the Settings button, and Launcher settings opens as a glass panel over Home with its settings in groups, the top bar and the dock stepping aside while it is open (`screensaver_handoff` and `phone_remote` each add a row to it; its group headings and those two rows are in English only for now). Suits `dock_glass` with `sky_intensity` or a wallpaper (`false` by default) |
+| `dock_overhang` | 0 to 60 | How far, in dp, the grid and the dock band reach past the top bar on each side, which makes the tiles larger: 30 makes six tiles about 8% wider (`0` by default) |
 | `dock_band` | bool | Draw the dock band and its edge (`true` by default); `false` leaves the tiles floating on the wallpaper with no band, border or dark slab |
 | `single_row` | bool | Every app in the dock's row, the dock apps first, scrolling sideways; no grid below (`false` by default; needs `dock_row`) |
 | `dock_band_all` | bool | With `single_row`, the band runs behind every app in the row, not only the dock apps (`false` by default) |
+| `dock_fit` | bool | With `single_row`, the dock gets as many slots as it has apps, from 3 to 7, so it always spans the screen with even gaps; `columns` then only sets the first build, and more than 7 apps stay a scroll away (`false` by default) |
 | `ambient_glow` | bool | The glow behind the dock in the focused app's colour (`true` by default); `false` keeps only `background_color` or the wallpaper, e.g. for a calm photo background |
 | `glow_snap` | bool | The ambient glow takes the next app's colour in one frame instead of dimming and fading back in. Each frame of the fade repaints the whole screen, so on a slow GPU (a Mali-G52 on a Xiaomi MiTV-MOEU0) it cut the late frames on Home from 60% to 27%. `false` by default |
+| `flow_backdrop` | bool | The glow becomes a slow flowing backdrop in the focused app's two main colours: a deep shade of the main colour fills the screen and a few large soft clouds of both drift over it, flowing to a new app's colours by themselves, and the backdrop stays lit while the focus is off the tiles. Only with `ambient_glow`, never on the cinematic shelf, and a wallpaper wins over it; one still picture with `animations` off or `reduced_motion`. Drawn on the GPU about 30 times a second while Home is on screen (`false` by default) |
 | `app_glow` | bool | The focus highlight glows in the focused app's colour on every tile, as `cinematic_home` does for the dock (`false` by default) |
 | `fade_rows` | bool | The rows fade out as they scroll up under the clock instead of being cut off at a hard line; the wallpaper or sky shows through. The grid then draws into a hardware layer (about 6 MB of graphics memory at 1080p) (`false` by default) |
+
+## xiaomiao
+
+`xiaomiao/` is the look of one NVIDIA Shield TV setup, made from switches every TV has. Besides the dock and
+glass keys the other themes use, it turns on `glass_controls`, `dock_overhang` (30), `dock_fit`,
+`flow_backdrop`, `home_entrance`, `screensaver_handoff`, `sleep_idle_row`, `volume_capsule`, `date_weather`
+and `phone_remote`; the Keys table above says what each one does.
+
+Nothing in it needs another app or a Shield. A few parts use an app when it is installed and are left out
+without a word when it is not:
+
+| App | What it adds |
+|---|---|
+| [Bluetooth Connect](../addons/bluetooth-connect/) (`com.gathin.btconnect`, an add-on in this repo) | A Bluetooth button in the top bar (`top_bar_apps`) |
+| [Network menu](../shield/network-menu/) (`com.gathin.netmenu`) | A network button in the top bar (`top_bar_apps`) |
+| [Aura Clock](../shield/aura-clock/) (`com.gathin.auraclock`), or any app that offers `content://com.gathin.auraclock.weather` | The weather after the date (`date_weather`) |
+| [Shield helper](../shield/helper/) (`com.gathin.boothelper`) | Home's app order for the [phone remote](../remote/), the quick settings panel in the corner over apps, a **Pair phone remote** row in Launcher settings, and on a Shield the stock volume slider hidden behind the volume capsule (`phone_remote`) |
+
+The last three are in [`shield/`](../shield/), with their install scripts: the network menu and Aura Clock
+work on any Android TV 8.0 or newer, the helper is written for an NVIDIA Shield. On a Shield,
+`TV_HOST=<shield ip> shield/build-and-install.sh` installs the launcher, this theme and all of them in one go.
+Two parts need an install setting: the volume capsule runs in the remote's key helper (`INPUT_KEY_SERVICE=1`), and the **Sleep when idle** and **Screensaver after** rows can
+only change the TV's settings with the secure-settings grant (`RESTORE_KEY_SERVICES=1`); without it they show
+the value and open the TV's own screen for it. The same grant lets Home turn the key helper back on after a
+force stop of the launcher, but only in a copy that adds `"restore_key_services": true` (the theme leaves it
+off, as it changes the TV's accessibility settings): without it the volume capsule stays away until the
+helper is switched on again or the launcher is reinstalled.
+
+The labels of the rows these keys add (**Sleep when idle** and its choices, **Screensaver after, minutes**,
+**Pair phone remote** and the group headings of the glass Launcher settings) are in English only for now; the
+rest of the launcher keeps the TV's language.
+
+`hidden_apps` hides TV Settings from the app list, as the Settings button opens the quick settings panel
+(`settings_button_panel`), which links to it. It also keeps the two the built-in list hides on MediaTek and
+Xiaomi TVs (a theme's list replaces the built-in one), so the theme suits those TVs too.
+
+The theme sets no `dock_apps`: Home keeps the built-in dock order. To keep your own order, or other personal
+keys, copy the folder, add them to its `config.json` and push the copy (`tools/theme.sh <folder>`), as a push
+replaces the whole file. `shield/build-and-install.sh` pushes such a copy when `THEME_DIR=<folder>` names it;
+keep it outside the repository if it holds anything personal.
 
 ## Wallpapers
 

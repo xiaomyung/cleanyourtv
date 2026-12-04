@@ -19,8 +19,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Remote-friendly settings owned by the launcher; system settings stay one row away. */
-public final class LauncherSettingsActivity extends Activity {
+/**
+ * Remote-friendly settings owned by the launcher; system settings stay one row away. With glass_controls the same
+ * screen opens as a glass panel over Home instead (LauncherSettingsPanelActivity, activity_launcher_settings_panel).
+ */
+public class LauncherSettingsActivity extends Activity {
     @Override
     protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
@@ -34,6 +37,9 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
+    /** The TV's own screensaver timeout ("When to start" in its settings), in minutes: the glass panel's row. */
+    private static final int[] SAVER_MINUTES = {1, 2, 5, 10, 30};
+    private TextView[] saverChoices = new TextView[0];
     private TextView wallpaperChoice;
     private TextView animationsChoice;
     private TextView advancedChoice;
@@ -46,10 +52,23 @@ public final class LauncherSettingsActivity extends Activity {
     private boolean animations;
     private boolean advancedEffects;
 
+    /**
+     * phone_remote: opened from the quick settings panel over another app (the phone remote's gear), not by Home.
+     * Such a screen does not stay behind when left, or the panel's task would keep showing it.
+     */
+    static final String EXTRA_OVER_APP = "over_app";
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (getIntent().getBooleanExtra(EXTRA_OVER_APP, false) && getCallingActivity() == null
+                && !isChangingConfigurations()) finish();
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setContentView(R.layout.activity_launcher_settings);
+        setContentView(layout());
         choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         Config config = Config.load(this);
         View reorderChoice = findViewById(R.id.reorderChoice);
@@ -113,6 +132,33 @@ public final class LauncherSettingsActivity extends Activity {
                 refresh();
             });
         }
+        // The glass panel's own rows and its scrim; the full page has none of them.
+        View panel = findViewById(R.id.panel);
+        int[] saverIds = {R.id.saver1, R.id.saver2, R.id.saver5, R.id.saver10, R.id.saver30};
+        // screensaver_handoff: the row for the TV's screensaver time, which the hand-off follows.
+        if (panel != null && config.screensaverHandoff) saverChoices = new TextView[SAVER_MINUTES.length];
+        else if (panel != null) ((View) findViewById(R.id.saver1).getParent().getParent()).setVisibility(View.GONE);
+        for (int i = 0; i < saverChoices.length; i++) {
+            final int minutes = SAVER_MINUTES[i];
+            saverChoices[i] = findViewById(saverIds[i]);
+            saverChoices[i].setOnClickListener(v -> {
+                boolean written;
+                try {
+                    // The TV's setting itself, so its Settings show the same time. Allowed by the secure-settings
+                    // grant the launcher has for its key helpers; without it, the TV's own screen for it.
+                    written = Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT,
+                            minutes * 60000);
+                } catch (RuntimeException refused) {
+                    written = false;
+                }
+                if (!written) openScreensaverSettings();
+                refresh();
+            });
+        }
+        if (panel != null) {
+            findViewById(R.id.scrim).setOnClickListener(v -> finish());
+            panel.setClickable(true);
+        }
         // Mirror text alignment without globally opting the launcher into RTL. Numeric rows
         // still need explicit ordering in Android's no-supportsRtl compatibility mode.
         if (getResources().getBoolean(R.bool.rtl_menu_bar))
@@ -122,6 +168,7 @@ public final class LauncherSettingsActivity extends Activity {
             reverseRow(rowChoices);
             reverseRow(dockChoices);
             reverseRow(clockChoices);
+            if (saverChoices.length > 0) reverseRow(saverChoices);
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
@@ -170,11 +217,30 @@ public final class LauncherSettingsActivity extends Activity {
         });
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
+        // phone_remote: the glass panel's last row, the phone remote's pairing code, shown by its helper when it is
+        // installed.
+        android.content.Intent pair = new android.content.Intent()
+                .setClassName(PhoneRemote.PACKAGE, PhoneRemote.PACKAGE + ".PairActivity");
+        if (panel != null && config.phoneRemote && getPackageManager().resolveActivity(pair, 0) != null) {
+            View pairChoice = findViewById(R.id.pairRemoteChoice);
+            pairChoice.setVisibility(View.VISIBLE);
+            pairChoice.setOnClickListener(v -> startActivity(pair));
+        }
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
                 open(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
         refresh();
         if (config.launcherSettingsButton) reorderChoice.requestFocus();
         else columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
+    }
+
+    /** The full page; the glass panel overrides it. */
+    int layout() {
+        return R.layout.activity_launcher_settings;
+    }
+
+    /** Launcher settings as Home opens it: the glass panel with glass_controls, else the full page. */
+    static Class<? extends Activity> page(boolean glassControls) {
+        return glassControls ? LauncherSettingsPanelActivity.class : LauncherSettingsActivity.class;
     }
 
     private void reverseRow(TextView[] views) {
@@ -292,6 +358,15 @@ public final class LauncherSettingsActivity extends Activity {
         refresh();
     }
 
+    /** The screensaver time could not be written: the TV's own screen for it, or a toast when it has none. */
+    private void openScreensaverSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, R.string.not_available, Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void refresh() {
         for (int i = 0; i < columnChoices.length; i++) {
             columnChoices[i].setSelected(columns == i + 4);
@@ -304,6 +379,11 @@ public final class LauncherSettingsActivity extends Activity {
         }
         for (int i = 0; i < clockChoices.length; i++) {
             clockChoices[i].setSelected(CLOCK_FORMATS[i].equals(clockFormat));
+        }
+        int saverMs = saverChoices.length == 0 ? 0
+                : Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT, 0);
+        for (int i = 0; i < saverChoices.length; i++) {
+            saverChoices[i].setSelected(saverMs == SAVER_MINUTES[i] * 60000);
         }
         animationsChoice.setText(getString(R.string.animations_state,
                 getString(animations ? R.string.on : R.string.off)));

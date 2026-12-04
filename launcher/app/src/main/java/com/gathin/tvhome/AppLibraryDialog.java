@@ -524,6 +524,9 @@ final class AppLibraryDialog {
         String pkg = selectedPackage;
         if (spring != null) spring.cancel();
         View menuPanel = activity.getLayoutInflater().inflate(R.layout.popup_inputs, panel, false);
+        // Solid, as the library itself, also with glass_controls: it lies over the list, whose names would read
+        // through clear glass.
+        menuPanel.setBackgroundResource(R.drawable.glass_panel);
         LinearLayout rows = menuPanel.findViewById(R.id.rows);
         PopupWindow menu = new PopupWindow(menuPanel, dp(220), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         actionPopup = menu;

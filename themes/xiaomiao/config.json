@@ -1,0 +1,34 @@
+{
+  "dock_row": true,
+  "single_row": true,
+  "dock_band_all": true,
+  "columns": 6,
+  "rows_below_dock": 0,
+  "dock_glass": true,
+  "dock_opacity": 50,
+  "dock_even_padding": false,
+  "icon_only_buttons": true,
+  "focus_overshoot": false,
+  "sky_intensity": 40,
+  "settings_button_panel": true,
+  "sleep_idle_row": true,
+  "glass_controls": true,
+  "dock_overhang": 30,
+  "volume_capsule": true,
+  "flow_backdrop": true,
+  "home_entrance": true,
+  "screensaver_handoff": true,
+  "dock_fit": true,
+  "date_weather": true,
+  "phone_remote": true,
+  "hidden_apps": [
+    "com.android.tv.settings",
+    "com.mediatek.wwtv.tvcenter",
+    "com.mitv.gallery"
+  ],
+  "top_bar_apps": [
+    "com.gathin.btconnect",
+    "com.gathin.netmenu"
+  ],
+  "show_network_pill": false
+}

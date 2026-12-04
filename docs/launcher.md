@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md#the-launcher)
 
-A small native home screen for Android TV: **about 575 KB**, plain Java, built for TVs with 1 GB of RAM.
+A small native home screen for Android TV: **about 602 KB**, plain Java, built for TVs with 1 GB of RAM.
 No blur, no video, no network permission, no background services. This page has the details the
 README leaves out: settings, languages, remote keys and building it yourself. Every key a theme can
 set is in [`themes/README.md`](../themes/README.md#keys), and the opt-in switches with their
@@ -90,6 +90,16 @@ The launcher's own page has these rows, top to bottom:
 - **Choose default home** opens Android's home picker, and **TV system settings** the TV's own settings
   page.
 
+With `glass_controls` the same page opens as a glass panel over Home, its rows in four groups, one line
+per setting with its choices at the right. Two rows can only be there:
+
+- **Screensaver after, minutes** 1, 2, 5, 10 or 30, with `screensaver_handoff`: the TV's own screensaver
+  timeout, written only when the install granted secure settings (`RESTORE_KEY_SERVICES=1`); without that a
+  choice opens the TV's own screensaver screen, where it can be set.
+- **Pair phone remote**, with `phone_remote` and only while a phone-remote helper app that offers pairing
+  (`com.gathin.boothelper`, [`shield/helper`](../shield/helper/)) is installed: it opens that app's pairing code for the
+  [phone remote](../remote/). Without the app the row is not shown.
+
 **Change the default home:** Launcher settings and the optional Default-home tile
 (`show_home_settings_shortcut`) open Android's home picker. Choose the original launcher to stop using
 CleanYourTV as Home, or CleanYourTV to return. The original launcher must be enabled; if the install
@@ -154,6 +164,9 @@ tools/tv.py 'settings put secure screensaver_components com.gathin.tvhome/.Clock
   **gear** button, even one Android does not map (scancodes or keycodes in config.xml).
 - With `settings_key_panel` the gear opens a [small quick settings panel](quick-settings-panel.jpg)
   over Home or any app: TV settings, Display, Network, Apps and Launcher settings.
+  `sleep_idle_row` adds **Sleep when idle** after Network, the TV's own "Put device to sleep" time.
+- With `volume_capsule`, `InputKeyService` shows a glass volume capsule near the right edge on every volume
+  change, over any app.
 
 The full `app_keys` format is in the [`themes/README.md` keys table](../themes/README.md#keys).
 

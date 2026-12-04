@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher settings as one glass panel over Home (glass_controls; LauncherSettingsPanelActivity), in the dropdowns'
+     look: sections, one line per setting with its choices on the right, the dock highlight's glass on the focused
+     one. The same view ids as activity_launcher_settings.xml, plus the screensaver time and the phone-remote row. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#00000000">
+
+    <LinearLayout
+        android:id="@+id/panel"
+        android:layout_width="600dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="28dp"
+        android:layout_marginBottom="28dp"
+        android:orientation="vertical"
+        android:background="@drawable/glass_panel_clear"
+        android:padding="6dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="4dp"
+            android:text="@string/launcher_settings"
+            android:textColor="#FFFFFFFF"
+            android:textSize="22sp"
+            android:fontFamily="@string/font_medium" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="4dp">
+
+            <TextView style="@style/SettingsPanelSection" android:text="@string/settings_section_layout" />
+
+            <TextView
+                android:id="@+id/reorderChoice"
+                style="@style/SettingsPanelRow"
+                android:text="@string/reorder"
+                android:visibility="gone" />
+
+            <LinearLayout style="@style/SettingsPanelLine">
+                <TextView style="@style/SettingsPanelLabel" android:text="@string/columns_label" />
+                <!-- Its own group: the right-to-left order is made by re-adding these, and only these. -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/columns4" style="@style/SettingsPanelChoice" android:text="4" />
+                    <TextView android:id="@+id/columns5" style="@style/SettingsPanelChoice" android:text="5" />
+                    <TextView android:id="@+id/columns6" style="@style/SettingsPanelChoice" android:text="6" />
+                    <TextView android:id="@+id/columns7" style="@style/SettingsPanelChoice" android:text="7" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/SettingsPanelLine">
+                <TextView style="@style/SettingsPanelLabel" android:text="@string/rows_below_dock_label" />
+                <!-- Its own group: the right-to-left order is made by re-adding these, and only these. -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/rows0" style="@style/SettingsPanelChoice" android:text="0" />
+                    <TextView android:id="@+id/rows1" style="@style/SettingsPanelChoice" android:text="1" />
+                    <TextView android:id="@+id/rows2" style="@style/SettingsPanelChoice" android:text="2" />
+                    <TextView android:id="@+id/rows3" style="@style/SettingsPanelChoice" android:text="3" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/SettingsPanelLine">
+                <TextView style="@style/SettingsPanelLabel" android:text="@string/dock_opacity_label" />
+                <!-- Its own group: the right-to-left order is made by re-adding these, and only these. -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/dock100" style="@style/SettingsPanelChoice" android:text="100%" />
+                    <TextView android:id="@+id/dock70" style="@style/SettingsPanelChoice" android:text="70%" />
+                    <TextView android:id="@+id/dock50" style="@style/SettingsPanelChoice" android:text="50%" />
+                    <TextView android:id="@+id/dock30" style="@style/SettingsPanelChoice" android:text="30%" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView style="@style/SettingsPanelSection" android:text="@string/settings_section_look" />
+
+            <TextView
+                android:id="@+id/wallpaperChoice"
+                style="@style/SettingsPanelRow" />
+
+            <TextView
+                android:id="@+id/animationsChoice"
+                style="@style/SettingsPanelRow" />
+
+            <TextView
+                android:id="@+id/advancedChoice"
+                style="@style/SettingsPanelRow" />
+
+            <TextView style="@style/SettingsPanelHint" android:text="@string/advanced_effects_warning" />
+
+            <TextView style="@style/SettingsPanelSection" android:text="@string/settings_section_clock" />
+
+            <LinearLayout style="@style/SettingsPanelLine">
+                <TextView style="@style/SettingsPanelLabel" android:text="@string/dream_name" />
+                <!-- Its own group: the right-to-left order is made by re-adding these, and only these. -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/clockSystem" style="@style/SettingsPanelChoice" android:text="@string/clock_format_system" />
+                    <TextView android:id="@+id/clock12" style="@style/SettingsPanelChoice" android:text="@string/clock_format_12" />
+                    <TextView android:id="@+id/clock24" style="@style/SettingsPanelChoice" android:text="@string/clock_format_24" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Shown only with screensaver_handoff. -->
+            <LinearLayout style="@style/SettingsPanelLine">
+                <TextView style="@style/SettingsPanelLabel" android:text="@string/screensaver_after" />
+                <!-- Its own group: the right-to-left order is made by re-adding these, and only these. -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/saver1" style="@style/SettingsPanelChoice" android:text="1" />
+                    <TextView android:id="@+id/saver2" style="@style/SettingsPanelChoice" android:text="2" />
+                    <TextView android:id="@+id/saver5" style="@style/SettingsPanelChoice" android:text="5" />
+                    <TextView android:id="@+id/saver10" style="@style/SettingsPanelChoice" android:text="10" />
+                    <TextView android:id="@+id/saver30" style="@style/SettingsPanelChoice" android:text="30" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView style="@style/SettingsPanelSection" android:text="@string/settings_section_system" />
+
+            <TextView
+                android:id="@+id/openOnStartChoice"
+                style="@style/SettingsPanelRow"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/followThemeChoice"
+                style="@style/SettingsPanelRow"
+                android:background="@drawable/settings_follow_bg"
+                android:text="@string/follow_theme" />
+
+            <TextView style="@style/SettingsPanelHint" android:text="@string/follow_theme_hint" />
+
+            <TextView
+                android:id="@+id/defaultHomeChoice"
+                style="@style/SettingsPanelRow"
+                android:text="@string/home_settings" />
+
+            <TextView style="@style/SettingsPanelHint" android:text="@string/home_settings_help" />
+
+            <TextView
+                android:id="@+id/tvSettingsChoice"
+                style="@style/SettingsPanelRow"
+                android:text="@string/tv_settings" />
+
+            <!-- Shown only with phone_remote, while the phone remote's helper (com.gathin.boothelper) is installed. -->
+            <TextView
+                android:id="@+id/pairRemoteChoice"
+                style="@style/SettingsPanelRow"
+                android:text="@string/pair_remote"
+                android:visibility="gone" />
+
+        </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

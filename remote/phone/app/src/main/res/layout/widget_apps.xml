@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Shield apps" widget: up to three rows of eight tiles, as many shown as there are apps, in rows that keep
+     the tiles largest for the widget's size (Widgets.apps). Each tile is drawn whole (glass or banner, rounded) and
+     kept 16:9 inside its cell; pressed, it brightens. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_panel"
+    android:clipToOutline="true"
+    tools:ignore="UnusedAttribute,ContentDescription,HardcodedText,NestedWeights">
+
+    <LinearLayout
+        android:id="@+id/w_rows"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="7dp">
+        <LinearLayout
+            android:id="@+id/w_row0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:visibility="visible">
+            <ImageView
+                android:id="@+id/w_app0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app5"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app6"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app7"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/w_row1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <ImageView
+                android:id="@+id/w_app8"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app9"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app10"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app11"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app12"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app13"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app14"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app15"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/w_row2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <ImageView
+                android:id="@+id/w_app16"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app17"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app18"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app19"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app20"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app21"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app22"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/w_app23"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:tint="@color/w_press"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_hint"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:text="The Shield's apps show here once the remote has connected"
+        android:textColor="#B3FFFFFF"
+        android:textSize="13sp" />
+</FrameLayout>

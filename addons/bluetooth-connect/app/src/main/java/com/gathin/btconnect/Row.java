@@ -1,58 +1,75 @@
 package com.gathin.btconnect;
 
 import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * One settings row: a name with a line saying what it does on the left, its value on the right; OK runs it.
+ * One menu row in the launcher's dropdown style: an icon, a name, then a green dot and a short state on the
+ * right; OK runs it. Focused, the row turns white and its icon and text turn dark.
  */
 final class Row extends LinearLayout {
-    private final TextView value;
-    private final TextView desc;
-
-    Row(Context context, String name, String description, Runnable onClick) {
+    Row(Context context, Typeface font, int icon, String name, boolean dot, String state, Runnable onClick,
+        Runnable onHold) {
         super(context);
         float dp = context.getResources().getDisplayMetrics().density;
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        int ph = Math.round(16 * dp), pv = Math.round(10 * dp);
-        setPadding(ph, pv, ph, pv);
+        setPadding(Math.round(12 * dp), 0, Math.round(12 * dp), 0);
+        setMinimumHeight(Math.round((onClick != null ? 42 : 30) * dp));
         setBackgroundResource(R.drawable.row_background);
         setFocusable(onClick != null);
         setClickable(onClick != null);
         if (onClick != null) setOnClickListener(v -> onClick.run());
+        if (onHold != null) setOnLongClickListener(v -> {
+            onHold.run();
+            return true;
+        });
 
-        LinearLayout text = new LinearLayout(context);
-        text.setOrientation(VERTICAL);
+        if (icon != 0) {
+            ImageView image = new ImageView(context);
+            image.setImageResource(icon);
+            image.setDuplicateParentStateEnabled(true);
+            int size = Math.round(20 * dp);
+            addView(image, new LayoutParams(size, size));
+        }
         TextView label = new TextView(context);
         label.setText(name);
-        label.setTextSize(17);
-        label.setTextColor(0xFFFFFFFF);
-        text.addView(label);
-        desc = new TextView(context);
-        desc.setTextSize(12);
-        desc.setTextColor(0xFF8B949E);
-        desc.setPadding(0, Math.round(2 * dp), Math.round(16 * dp), 0);
-        text.addView(desc);
-        setDetail(description);
-        addView(text, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        label.setTextSize(onClick != null ? 15 : 11);
+        label.setTypeface(font);
+        label.setSingleLine(onClick != null);
+        if (onClick != null) label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        label.setTextColor(context.getColorStateList(onClick != null ? R.color.pill_text : R.color.pill_text_mid));
+        label.setDuplicateParentStateEnabled(true);
+        LayoutParams lp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginStart(icon != 0 ? Math.round(10 * dp) : 0);
+        lp.setMarginEnd(Math.round(12 * dp));
+        addView(label, lp);
 
-        value = new TextView(context);
-        value.setTextSize(17);
-        value.setTextColor(0xFFC9D1D9);
-        value.setGravity(Gravity.END);
-        value.setMinWidth(Math.round(90 * dp));
-        addView(value, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-    }
-
-    void setDetail(String d) {
-        desc.setText(d == null ? "" : d);
-        desc.setVisibility(d == null || d.isEmpty() ? GONE : VISIBLE);
-    }
-
-    void setValue(String v) {
-        value.setText(v);
+        if (dot) {
+            View mark = new View(context);
+            GradientDrawable oval = new GradientDrawable();
+            oval.setShape(GradientDrawable.OVAL);
+            oval.setColor(0xFF34C759);
+            mark.setBackground(oval);
+            LayoutParams dl = new LayoutParams(Math.round(7 * dp), Math.round(7 * dp));
+            dl.setMarginEnd(Math.round(8 * dp));
+            addView(mark, dl);
+        }
+        if (state != null && !state.isEmpty()) {
+            TextView value = new TextView(context);
+            value.setText(state);
+            value.setTextSize(11);
+            value.setTypeface(font);
+            value.setLetterSpacing(0.04f);
+            value.setTextColor(context.getColorStateList(R.color.pill_text_mid));
+            value.setDuplicateParentStateEnabled(true);
+            addView(value, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        }
     }
 }

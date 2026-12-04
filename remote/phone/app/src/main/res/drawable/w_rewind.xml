@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rewind, where the TV's app does not let the phone seek (Glass.REWIND). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#F2FFFFFF" android:strokeColor="#F2FFFFFF" android:strokeWidth="2.2" android:strokeLineJoin="round" android:pathData="M18.3,7.1 L12.35,12 L18.3,16.9 Z M11.3,7.1 L5.35,12 L11.3,16.9 Z" />
+</vector>

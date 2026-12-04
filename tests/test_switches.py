@@ -55,6 +55,9 @@ SCREENSHOT_WANTED = {
     "tile_menu", "top_menu", "vpn_app", "wallpaper", "wallpaper_captions", "wallpaper_dim",
     "wallpaper_moods", "wallpaper_order", "wallpaper_true_color", "wifi_label_width",
     "wifi_status_color",
+    # This fork's switches: their pictures come from the TV.
+    "date_weather", "dock_fit", "dock_overhang", "flow_backdrop", "glass_controls", "home_entrance",
+    "phone_remote", "screensaver_handoff", "sleep_idle_row", "volume_capsule",
 }
 
 

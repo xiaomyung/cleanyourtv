@@ -1,29 +1,50 @@
 package com.gathin.btconnect;
 
-import android.bluetooth.BluetoothA2dp;
-import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothProfile;
+
+import java.util.List;
 
 /**
- * Connecting and disconnecting a paired speaker. Android's public API has neither, so this calls the audio
- * profile's own connect and disconnect, which a plain app may use with the Nearby devices permission
- * (BLUETOOTH_ADMIN up to Android 11).
+ * Connecting, disconnecting and forgetting a paired device. Android's public API has none of the three, so this
+ * calls each profile's own connect and disconnect and the device's removeBond, which a plain app may use with the
+ * Nearby devices permission (BLUETOOTH_ADMIN up to Android 11). Firmware that refuses answers false.
  */
 final class Link {
+    /** BluetoothProfile.HID_HOST: keyboards, remotes and game controllers. Hidden before Android 13. */
+    static final int HID_HOST = 4;
+
     private Link() { }
 
-    /** A speaker or headphones: anything the TV can send sound to. */
-    static boolean isAudio(BluetoothClass c) {
-        if (c == null) return true;   // unknown class: show it rather than hide a speaker
-        return c.getMajorDeviceClass() == BluetoothClass.Device.Major.AUDIO_VIDEO
-                || c.hasService(BluetoothClass.Service.AUDIO);
+    /** True while the device has any link to the TV, whichever profile carries it. */
+    static boolean isConnected(BluetoothDevice device) {
+        try {
+            return (Boolean) BluetoothDevice.class.getMethod("isConnected").invoke(device);
+        } catch (ReflectiveOperationException | SecurityException unknown) {
+            return false;
+        }
     }
 
-    /** True when Android accepted the request; the connection itself changes a moment later. */
-    static boolean set(BluetoothA2dp a2dp, BluetoothDevice device, boolean connect) {
+    /** Asks every profile to connect, or every profile that holds the device to let go. True when one accepted. */
+    static boolean set(List<BluetoothProfile> profiles, BluetoothDevice device, boolean connect) {
+        boolean accepted = false;
+        for (BluetoothProfile profile : profiles) {
+            try {
+                if (!connect && profile.getConnectionState(device) == BluetoothProfile.STATE_DISCONNECTED) continue;
+                Object answer = profile.getClass().getMethod(connect ? "connect" : "disconnect", BluetoothDevice.class)
+                        .invoke(profile, device);
+                accepted |= Boolean.TRUE.equals(answer);
+            } catch (ReflectiveOperationException | RuntimeException refused) {
+                // This profile is not for this device, or the firmware keeps the call to itself.
+            }
+        }
+        return accepted;
+    }
+
+    /** Unpairs the device. True when Android accepted the request. */
+    static boolean forget(BluetoothDevice device) {
         try {
-            return (Boolean) BluetoothA2dp.class.getMethod(connect ? "connect" : "disconnect", BluetoothDevice.class)
-                    .invoke(a2dp, device);
+            return (Boolean) BluetoothDevice.class.getMethod("removeBond").invoke(device);
         } catch (ReflectiveOperationException | SecurityException refused) {
             return false;
         }
