@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Mini remote" widget. Every control sits at the top left of the stage with its own margins, as Widgets
+     places it for the size the home screen gives (Android 12 on); the numbers here are the layout for 220 x 220 dp,
+     used as it is before Android 12 and in the widget picker. Each control is glass with its sign in the middle. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_panel"
+    android:clipToOutline="true"
+    tools:ignore="RtlHardcoded,UnusedAttribute,ContentDescription,HardcodedText,UselessParent">
+
+    <FrameLayout
+        android:id="@+id/w_stage"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:layout_gravity="center">
+
+        <ImageView
+            android:id="@+id/w_ring"
+            android:layout_width="143dp"
+            android:layout_height="143dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="38dp"
+            android:layout_marginTop="15dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/w_ring" />
+
+        <FrameLayout
+            android:id="@+id/w_up"
+            android:layout_width="63dp"
+            android:layout_height="44dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="79dp"
+            android:layout_marginTop="15dp"
+            android:background="@drawable/w_glow"
+            android:contentDescription="Up">
+
+            <ImageView
+                android:id="@+id/w_up_sign"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_up" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_down"
+            android:layout_width="63dp"
+            android:layout_height="44dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="79dp"
+            android:layout_marginTop="113dp"
+            android:background="@drawable/w_glow"
+            android:contentDescription="Down">
+
+            <ImageView
+                android:id="@+id/w_down_sign"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_down" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_left"
+            android:layout_width="44dp"
+            android:layout_height="63dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="38dp"
+            android:layout_marginTop="55dp"
+            android:background="@drawable/w_glow"
+            android:contentDescription="Left">
+
+            <ImageView
+                android:id="@+id/w_left_sign"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_left" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_right"
+            android:layout_width="44dp"
+            android:layout_height="63dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="137dp"
+            android:layout_marginTop="55dp"
+            android:background="@drawable/w_glow"
+            android:contentDescription="Right">
+
+            <ImageView
+                android:id="@+id/w_right_sign"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_right" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_ok"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="83dp"
+            android:layout_marginTop="59dp"
+            android:background="@drawable/w_ok"
+            android:contentDescription="OK">
+
+            <ImageView
+                android:id="@+id/w_ok_sign"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_ok_dot" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_back"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="12dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/w_round"
+            android:contentDescription="Back">
+
+            <ImageView
+                android:id="@+id/w_back_sign"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_back" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_home"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="168dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/w_round"
+            android:contentDescription="Home">
+
+            <ImageView
+                android:id="@+id/w_home_sign"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_home" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_vol_down"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="12dp"
+            android:layout_marginTop="121dp"
+            android:background="@drawable/w_round"
+            android:contentDescription="Volume down">
+
+            <ImageView
+                android:id="@+id/w_vol_down_sign"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_minus" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_vol_up"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="168dp"
+            android:layout_marginTop="121dp"
+            android:background="@drawable/w_round"
+            android:contentDescription="Volume up">
+
+            <ImageView
+                android:id="@+id/w_vol_up_sign"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_plus" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_back10"
+            android:layout_width="60dp"
+            android:layout_height="40dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="12dp"
+            android:layout_marginTop="168dp"
+            android:background="@drawable/w_pill"
+            android:contentDescription="Back">
+
+            <ImageView
+                android:id="@+id/w_back10_sign"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_rewind" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_play"
+            android:layout_width="60dp"
+            android:layout_height="40dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="80dp"
+            android:layout_marginTop="168dp"
+            android:background="@drawable/w_pill"
+            android:contentDescription="Play or pause">
+
+            <ImageView
+                android:id="@+id/w_play_sign"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_play" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/w_forward10"
+            android:layout_width="60dp"
+            android:layout_height="40dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="148dp"
+            android:layout_marginTop="168dp"
+            android:background="@drawable/w_pill"
+            android:contentDescription="Forward">
+
+            <ImageView
+                android:id="@+id/w_forward10_sign"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/w_forward" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/w_led"
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_gravity="left|top"
+            android:layout_marginLeft="107dp"
+            android:layout_marginTop="4dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/w_led"
+            android:tint="#66FFFFFF" />
+    </FrameLayout>
+</FrameLayout>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_remote_about">The Shield\'s arrows round OK, back, home, play/pause, 10 s back and forward, volume</string>
+    <string name="widget_apps_about">The Shield\'s Home apps in Home\'s order: tap one to open it on the TV</string>
+</resources>

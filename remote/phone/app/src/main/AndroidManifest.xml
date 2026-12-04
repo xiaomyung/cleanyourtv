@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Talks to the Shield on the home network (shield/helper, RemoteService), nothing else. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The link outlives the screen (LinkService): back at boot, and kept while the lock screen's media card is up. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- The media card's notification (Android 13 on asks the person once). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The remote tile opens the remote over the lock screen without unlocking, the way an alarm clock does (Tiles). -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <application
+        android:allowBackup="false"
+        android:label="Shield Remote"
+        android:icon="@mipmap/icon"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- adjustNothing: the keyboard lies over the lower controls instead of squeezing them over the app tiles.
+             showWhenLocked: the media card and the remote's own launch open it over the lock screen, unlocked only to type. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:showWhenLocked="true"
+            android:windowSoftInputMode="adjustNothing"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode"
+            android:resizeableActivity="true"
+            tools:targetApi="27">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".LinkService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"
+            tools:targetApi="29" />
+
+        <!-- Not exported: the system still brings it BOOT_COMPLETED and MY_PACKAGE_REPLACED, and the Wi-Fi request
+             is the app's own PendingIntent; no other app can start the service through it. -->
+        <receiver
+            android:name=".Wake"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Quick settings tiles (edit the panel to add them): the remote, play/pause, the TV's power. -->
+        <service
+            android:name=".Tiles$Remote"
+            android:exported="true"
+            android:icon="@drawable/ic_status"
+            android:label="Shield remote"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".Tiles$Play"
+            android:exported="true"
+            android:icon="@drawable/w_play"
+            android:label="Play/Pause"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+        <service
+            android:name=".Tiles$Power"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_power"
+            android:label="TV power"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
+        <!-- Home screen widgets: every button is a press through LinkService (not exported). -->
+        <receiver
+            android:name=".Widgets$Remote"
+            android:exported="false"
+            android:label="Mini remote">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_remote" />
+        </receiver>
+        <receiver
+            android:name=".Widgets$Apps"
+            android:exported="false"
+            android:label="Shield apps">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_apps" />
+        </receiver>
+    </application>
+</manifest>

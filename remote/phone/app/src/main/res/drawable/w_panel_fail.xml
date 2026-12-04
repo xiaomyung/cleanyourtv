@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's glass for a moment after a press could not reach the Shield: the rim in the remote's amber. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_radius" />
+            <solid android:color="#B30B0D16" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_radius" />
+            <gradient android:angle="270" android:startColor="#2BFFFFFF" android:endColor="#12FFFFFF" />
+            <stroke android:width="1.5dp" android:color="#D9FFC46B" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Mini remote": three cells by three to start; any larger size, and down to the smallest at which the pad and
+     its buttons stay easy to hit (round buttons and pills 44 dp, the pad's arms about 40 dp deep). Drawn by the app
+     when anything it shows changes (no timed updates). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_remote_about"
+    android:initialKeyguardLayout="@layout/widget_remote"
+    android:initialLayout="@layout/widget_remote"
+    android:minWidth="220dp"
+    android:minHeight="220dp"
+    android:minResizeWidth="220dp"
+    android:minResizeHeight="220dp"
+    android:previewLayout="@layout/widget_remote"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="3"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|keyguard"
+    tools:ignore="UnusedAttribute" />
