@@ -54,6 +54,7 @@ LANG_ROW = {
     "README.he.md": "שפות",
     "README.nl.md": "talen",
     "README.pt-BR.md": "idiomas",
+    "README.ru.md": "язык",
     "README.tr.md": "dil",
     "README.uk.md": "мова",
     "README.uz.md": "til",
@@ -72,7 +73,8 @@ def front_pages(root=ROOT):
 # Ukrainian inflects the noun by the number: 1, 21, 31 мова; 2-4, 22-24, 32-34 мови; 5-20, 25-30 мов.
 # tools/gen_tables.py writes the right form for the count, so a page at 32 says `мови`; read every form
 # as the one word the table carries, or adding a language fails this file on a correct page.
-SAME_WORD = {"мови": "мова", "мов": "мова"}
+# Russian does the same: 1, 21, 31 язык; 2-4, 22-24, 32-34 языка; 5-20, 25-30 языков.
+SAME_WORD = {"мови": "мова", "мов": "мова", "языка": "язык", "языков": "язык"}
 
 
 def rows(text):
@@ -179,6 +181,13 @@ class TheReader(unittest.TestCase):
             with self.subTest(word=word):
                 text = f"| **{number} {word}** | Мова лончера відповідає мові телевізора |"
                 self.assertEqual(number, claimed(text, "мова"))
+
+    def test_every_russian_plural_is_read(self):
+        """31 язык, 32 языка and 35 языков are the same row, as in Ukrainian."""
+        for number, word in ((31, "язык"), (32, "языка"), (35, "языков")):
+            with self.subTest(word=word):
+                text = f"| **{number} {word}** | Следует языку телевизора |"
+                self.assertEqual(number, claimed(text, "язык"))
 
     def test_a_step_row_is_not_a_language_row(self):
         text = "| **1. On the TV** | Settings → About → press OK on **Build** seven times |"

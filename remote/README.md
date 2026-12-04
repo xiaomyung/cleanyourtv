@@ -1,5 +1,7 @@
 # Phone remote
 
+English · [Русский](README.ru.md)
+
 An Android phone app that drives an NVIDIA SHIELD TV over the home Wi-Fi, together with the Shield
 [helper](../shield/README.md#helper). Plain Java, no libraries, no account, no cloud: the phone talks to the
 Shield and to nothing else.

@@ -205,6 +205,9 @@ COUNT_PAGES = {
     "README.uk.md": ("проєктів", digits_number),
     "README.uz.md": ("loyiha", digits_number),
     "README.el.md": ("έργα", digits_number),
+    # Russian changes the noun with the number (291 проект, 292 проекта, 295 проектов), so the word is
+    # read in any of its three forms; the word is a regex, as spelled_count() puts it in one.
+    "README.ru.md": ("проект(?:а|ов)?", digits_number),
 }
 
 
@@ -368,6 +371,17 @@ class TheCheckerItself(unittest.TestCase):
             spelled_count(["Ces applications sont des projets indépendants"], "projets", digits_number),
             (None, None),
         )
+
+    def test_the_russian_row_is_read_in_every_form_of_the_noun(self):
+        """README.ru.md's row: the count in digits, the noun in the form the number takes."""
+        word = COUNT_PAGES["README.ru.md"][0]
+        for number, noun in ((291, "проект"), (292, "проекта"), (295, "проектов")):
+            row = f"| **Сделали что-то?** | Добавьте в [SHOWCASE.md](SHOWCASE.md), где уже собран {number} {noun} |"
+            with self.subTest(noun=noun):
+                self.assertEqual(spelled_count([row], word, digits_number), (number, str(number)))
+        # "проекты" is another word, not a form the count takes, and states no number here.
+        self.assertEqual(
+            spelled_count(["Эти приложения — независимые проекты"], word, digits_number), (None, None))
 
 
 if __name__ == "__main__":
