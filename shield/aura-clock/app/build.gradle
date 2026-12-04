@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The weather place is personal, so it is not in the sources: put it in this project's local.properties (never
+// committed), e.g.  weather.city=Oslo  weather.latitude=59.91  weather.longitude=10.75
+// Without weather.city the screensaver and Home show no weather and nothing is ever sent.
+def local = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withReader('UTF-8') { local.load(it) }
+// An apostrophe would end an Android string resource early, so it is escaped.
+def weather = { String key -> (local.getProperty("weather." + key) ?: '').trim().replace("'", "\\'") }
+
+android {
+    namespace 'com.gathin.auraclock'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.gathin.auraclock'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+        resValue 'string', 'city', weather('city')
+        resValue 'string', 'latitude', weather('latitude')
+        resValue 'string', 'longitude', weather('longitude')
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Sideloaded over ADB, never published: signed with the debug key, like the launcher.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -1,0 +1,52 @@
+# NVIDIA SHIELD TV Pro (2019, mdarcy), Android TV 11, SHIELD Experience 9.2.x
+# (build RQ1A.210105.003/7825230_4387.0822). The list used with the companion apps in this folder: the
+# telemetry and leftovers of examples/nvidia-shield-tv-pro-2019/debloat.txt, plus voice, Chromecast and
+# the NVIDIA extras that the launcher, Aura Clock and the phone remote replace. Every line held across a
+# reboot. Comment out anything you use (Assistant, Chromecast, the stock screensaver).
+#
+# Apply:   TV_HOST=<shield ip> tools/disable.sh shield/debloat.txt     (after shield/build-and-install.sh)
+# Undo:    TV_HOST=<shield ip> shield/restore.sh
+# Everything is DISABLED, not uninstalled. The stock launcher is not in this list:
+# launcher/build-and-install.sh disables it once the new launcher is Home, and shield/restore.sh hands
+# Home back to it.
+#
+# Kept enabled on purpose: com.nvidia.ota (firmware updates), com.google.android.tvrecommendations (the
+# SHIELD TV phone app's remote needs it, see the example list), Play Store and Play Services, and every
+# package the example list says to leave alone.
+# A SHIELD Experience update can re-enable packages: run the Apply line again afterwards.
+
+# NVIDIA and Google telemetry, partner auto-installs
+com.nvidia.stats
+com.nvidia.feedback
+com.nvidia.diagtools                    # re-enable if NVIDIA support asks for logs
+com.google.android.feedback
+android.autoinstalls.config.nvidia
+
+# Gaming leftovers and preloaded apps
+com.nvidia.nvgamecast
+com.nvidia.tegrazone3                   # GeForce NOW
+com.android.gallery3d                   # Photos
+com.android.printspooler
+com.amazon.amazonvideo.livingroom.nvidia  # Prime Video (preinstalled build)
+
+# Voice and casting
+com.google.android.katniss              # Google Assistant
+com.google.android.speech.pumpkin       # offline speech recognition for the Assistant
+com.google.android.apps.mediashell      # Chromecast built-in
+# com.google.android.tv                 # Live Channels: this firmware switches it back on at every boot,
+#                                       # and disable.sh asks for HANDLERS_ALLOW=1 for it, so it stays on
+
+# NVIDIA extras: registration, beta programme, hotword setup, customisation overlay
+com.nvidia.shield.registration
+com.nvidia.shieldbeta
+com.nvidia.shield.beta
+com.nvidia.hotwordsetup
+com.nvidia.shield.nvcustomize
+com.nvidia.osc
+com.google.android.backdrop             # stock screensaver; set another one first (Aura Clock does it)
+
+# Judged from dumpsys only (no tested list has them): NVIDIA messages and onboarding, Google smartconnect
+com.nvidia.shield.ask
+com.nvidia.app.messaging
+com.nvidia.shield.welcome
+com.google.android.apps.nbu.smartconnect.tv

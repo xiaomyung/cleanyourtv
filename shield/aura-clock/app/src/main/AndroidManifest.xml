@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No entry in the TV's app list on purpose: it is picked as the screensaver and asked by Home for the weather. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingLeanbackLauncher">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- Only for the weather line: requests to api.open-meteo.com while the screensaver runs or Home asks, at most
+         every 30 minutes once it has an answer and sooner after a failure. None without weather.city. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name">
+
+        <!-- Pick it in Settings > Device Preferences > Screen saver, or
+             settings put secure screensaver_components com.gathin.auraclock/.AuraDream -->
+        <service
+            android:name=".AuraDream"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+        <!-- The launcher reads the weather line from here to show it beside the date on Home. -->
+        <provider
+            android:name=".WeatherProvider"
+            android:authorities="com.gathin.auraclock.weather"
+            android:exported="true" />
+    </application>
+</manifest>

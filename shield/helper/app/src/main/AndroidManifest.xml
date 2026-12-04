@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No entry in the TV's app list on purpose: the pairing screen is opened from Launcher settings or ADB. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingLeanbackLauncher">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- A socket to this Shield's own ADB port (127.0.0.1:5555) needs it, as any socket does: see Adb.java, where
+         the address is a constant. The phone remote (RemoteService) listens with it, on the home network; this app
+         never connects out to anything else. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Which app is in front, so the phone remote can take its colours. Not granted by installing: the helper
+         allows it to itself through the ADB shell (RemoteService), as it does everything else. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Android 14 starts a connectedDevice service only for an app that holds one of a few permissions; this one
+         is granted at install. The app does not change any network setting with it. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- The remote lists what Home lists (apps with a TV entry), with their pictures. The launcher's settings panel
+         needs no entry here: the ADB shell starts it, not this app. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name">
+
+        <!-- At boot, and when the launcher finds the system's volume slider is back. The request carries nothing:
+             what is run is fixed in Work.java, so whoever sends it can only cause that. DOCK carries Home's app
+             order, which only sorts the remote's row of apps. After a reinstall too: Android does not start the
+             services of a replaced app again by itself. -->
+        <receiver
+            android:name=".Boot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="com.gathin.boothelper.APPLY" />
+                <action android:name="com.gathin.boothelper.DOCK" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Only so that Android shows this app the media sessions (what plays, for the phone remote's Now
+             Playing): it reads no notification. Allowed by the helper itself through the ADB shell. -->
+        <service
+            android:name=".MediaAccess"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- The phone remote's end on the Shield. Not exported: phones reach it over its own port, after pairing. -->
+        <service
+            android:name=".RemoteService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- The pairing code, opened from the TV (the launcher's settings). Opening it lets nothing in by itself:
+             the code it shows has to be typed on the phone within a minute. -->
+        <activity
+            android:name=".PairActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>
