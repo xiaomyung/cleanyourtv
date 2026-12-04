@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A settings row: transparent until focused, then a glass highlight like the launcher's. -->
+<!-- A focused row is the dock highlight's glass (a brighter sheen and a crisp white rim),
+     not a solid white bar; the text stays white. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#33FFFFFF" />
-            <stroke android:width="1dp" android:color="#55FFFFFF" />
-            <corners android:radius="12dp" />
+            <gradient android:angle="270" android:startColor="#4DFFFFFF" android:endColor="#26FFFFFF" />
+            <stroke android:width="1.5dp" android:color="#CCFFFFFF" />
+            <corners android:radius="13dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#00000000" />
-            <corners android:radius="12dp" />
+            <corners android:radius="13dp" />
         </shape>
     </item>
 </selector>
