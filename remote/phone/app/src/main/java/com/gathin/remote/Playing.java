@@ -31,7 +31,8 @@ import java.util.Locale;
 /**
  * Now Playing: what the TV plays, as a strip of the same glass as the buttons. The cover (rounded), the title
  * (running along when long), the artist or channel, a thin line that fills as it plays and can be dragged to go
- * elsewhere in it, and play/pause with 10 s back and forward beside it (only where the app lets the phone seek).
+ * elsewhere in it, and play/pause with 10 s back and forward beside it (only where the app lets the phone seek, or
+ * where its rewind and fast-forward keys skip instead).
  * Opens out (the controls under it make room as it grows) when something plays, folds away when nothing does. A
  * new cover fades in over the old one; a new title slides in; the 10 s buttons grow in and out beside play/pause.
  *
@@ -49,13 +50,14 @@ final class Playing extends FrameLayout {
 
     /** What the Shield said plays ("np", see the helper's NowPlaying), with when it was heard here. */
     static final class Track {
-        final boolean playing, seekable;
+        /** seekable: "seek" works; keySkips: it does not, but the TV's app skips on its rewind and forward keys. */
+        final boolean playing, seekable, keySkips;
         final long position, at, duration;
         final float speed;
         final String pkg, title, artist, art;
 
         Track(boolean playing, long position, long at, long duration, float speed, String pkg, String title,
-              String artist, String art, boolean seekable) {
+              String artist, String art, boolean seekable, boolean keySkips) {
             this.playing = playing;
             this.position = position;
             this.at = at;
@@ -66,6 +68,7 @@ final class Playing extends FrameLayout {
             this.artist = artist;
             this.art = art;
             this.seekable = seekable;
+            this.keySkips = keySkips;
         }
 
         /** "np play|pause POS DUR SPEED PACKAGE TITLE ARTIST [ART [SEEK]]"; null for "np none" or a state not known. */
@@ -73,7 +76,8 @@ final class Playing extends FrameLayout {
             String[] w = line.split(" ");
             if (w.length < 8 || !(w[1].equals("play") || w[1].equals("pause"))) return null;
             return new Track(w[1].equals("play"), Long.parseLong(w[2]), now, Long.parseLong(w[3]), Float.parseFloat(w[4]),
-                    w[5], text(w[6]), text(w[7]), w.length > 8 ? w[8] : "-", w.length > 9 && w[9].equals("1"));
+                    w[5], text(w[6]), text(w[7]), w.length > 8 ? w[8] : "-", w.length > 9 && w[9].equals("1"),
+                    w.length > 9 && w[9].equals("2"));
         }
 
         private static String text(String b64) {
@@ -90,23 +94,28 @@ final class Playing extends FrameLayout {
 
         /** The same, at another place (a seek asked from here, before the Shield confirms). */
         Track at(long ms, long now) {
-            return new Track(playing, ms, now, duration, speed, pkg, title, artist, art, seekable);
+            return new Track(playing, ms, now, duration, speed, pkg, title, artist, art, seekable, keySkips);
         }
 
         /** Stopped where it is now: what the lock screen keeps showing for a while after the TV stopped. */
         Track stopped(long now) {
-            return new Track(false, position(now), now, duration, 0f, pkg, title, artist, art, seekable);
+            return new Track(false, position(now), now, duration, 0f, pkg, title, artist, art, seekable, keySkips);
         }
 
-        /** Whether the phone may move it: the 10 s buttons, the line to drag, the lock screen's seek bar. */
+        /** Whether the phone may move it: the line to drag, the lock screen's seek bar, 10 s taps as seeks. */
         boolean canSeek() {
             return seekable && duration > 0;
+        }
+
+        /** Whether the 10 s buttons are shown: as seeks, or as the rewind and forward keys (see keySkips). */
+        boolean canSkip() {
+            return canSeek() || keySkips;
         }
 
         /** Play/pause pressed here: shown at once, until the Shield's next word. */
         Track toggled(long now) {
             return new Track(!playing, position(now), now, duration, playing ? speed : (speed != 0f ? speed : 1f),
-                    pkg, title, artist, art, seekable);
+                    pkg, title, artist, art, seekable, keySkips);
         }
     }
 
@@ -347,7 +356,7 @@ final class Playing extends FrameLayout {
             return;
         }
         // Opening (or folded meanwhile), the buttons are there from the first frame; open, they grow in or out.
-        skipTo(t.canSeek(), animate && open && getVisibility() == VISIBLE);
+        skipTo(t.canSkip(), animate && open && getVisibility() == VISIBLE);
         track = t;
         button.showSign(t.playing ? Glass.PAUSE : Glass.RESUME);
         // A live stream has no length: no line, and the words sit in the middle.

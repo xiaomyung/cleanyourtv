@@ -175,7 +175,7 @@ public final class Widgets {
         l.led = l.failing ? AMBER : on && !s.notReady() ? GREEN : on ? AMBER : DIM;
         Playing.Track t = s.track();
         l.play = t == null ? 0 : t.playing ? 1 : 2;
-        l.seek = t != null && t.canSeek();
+        l.seek = t != null && t.canSkip();
         return l;
     }
 

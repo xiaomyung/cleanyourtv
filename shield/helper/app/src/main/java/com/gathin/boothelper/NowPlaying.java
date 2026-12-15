@@ -2,6 +2,7 @@ package com.gathin.boothelper;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -24,9 +25,11 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -40,7 +43,8 @@ import java.util.function.Consumer;
  *   "np STATE POSITION DURATION SPEED PACKAGE TITLE ARTIST ART SEEK"
  *       STATE play or pause; POSITION and DURATION in ms (DURATION 0: not known, a live stream); SPEED how fast
  *       the position moves (0 while paused or waiting for data); TITLE and ARTIST base64 of UTF-8, "-" when there
- *       is none; ART a short hash of the cover, "-" without one; SEEK 1 when "seek MS" works in this session.
+ *       is none; ART a short hash of the cover, "-" without one; SEEK 1 when "seek MS" works in this session,
+ *       2 when the app takes no seek but its rewind and fast-forward keys skip back and on (Plex), else 0.
  *   "art HASH JPEG" (base64) or "art -", the answer to "art".
  * Sent when the session changes, never on a timer: the phone moves the position on by itself from SPEED. After a
  * "seek" it is sent once more a moment later whatever happened, as an app may ignore the seek without a word.
@@ -56,6 +60,14 @@ final class NowPlaying {
     private static final long DRIFT_MS = 1500;
     /** How long after a "seek" the phones are told where it really is, taken or not. */
     private static final long SEEK_REPORT_MS = 2000;
+    /**
+     * Apps whose session offers seeking and then goes nowhere: Plex from the start, any other once this many seeks
+     * in a row were not taken. Their 10 s buttons press the rewind and fast-forward keys instead (SEEK 2).
+     */
+    private static final String[] DEAF_KNOWN = {"com.plexapp.android"};
+    private static final int DEAF_AFTER = 2;
+    /** A seek counts as taken or not only when it moves the place by more than this; the place is judged within it. */
+    private static final long SEEK_TELLS_MS = 4000, SEEK_NEAR_MS = 3000;
 
     private final Context context;
     private final Consumer<String> tell;
@@ -78,6 +90,16 @@ final class NowPlaying {
     private boolean force;
     private volatile Snapshot shown = Snapshot.NONE;
     private volatile Art art = Art.NONE;
+    /** Apps that ignore a seek (see DEAF_KNOWN); learned ones are kept in the "remote" preferences. */
+    private final Set<String> deaf = new HashSet<>();
+    private final SharedPreferences store;
+    /** The last seek asked: of which app, to where, and where it would be without it, from when; null: judged. */
+    private String seekPkg;
+    private long seekTarget, seekFrom, seekAt;
+    private float seekSpeed;
+    /** Seeks in a row the app did not take, and which app. */
+    private String missPkg;
+    private int misses;
 
     private final MediaSessionManager.OnActiveSessionsChangedListener changed = this::rewatch;
     private final Runnable report = () -> {
@@ -91,6 +113,7 @@ final class NowPlaying {
             } catch (RuntimeException gone) {
                 // the session just ended: its callback says so
             }
+            judge(w);
         }
         force = true;
         refresh();
@@ -101,6 +124,9 @@ final class NowPlaying {
         this.tell = tell;
         this.listened = listened;
         access = new ComponentName(context, MediaAccess.class);
+        store = context.getSharedPreferences("remote", Context.MODE_PRIVATE);
+        for (String p : DEAF_KNOWN) deaf.add(p);
+        deaf.addAll(store.getStringSet("seek_deaf", new HashSet<>()));
         thread.start();
         handler = new Handler(thread.getLooper());
     }
@@ -152,14 +178,58 @@ final class NowPlaying {
             handler.postDelayed(report, SEEK_REPORT_MS);
             Watch w = top;
             if (w == null || w.state == null || (w.state.getActions() & PlaybackState.ACTION_SEEK_TO) == 0) return;
+            String pkg = w.controller.getPackageName();
+            if (deaf.contains(pkg)) return;
             long duration = duration(w.meta);
             long to = Math.max(0, duration > 0 ? Math.min(ms, duration) : ms);
+            long now = SystemClock.elapsedRealtime();
+            seekPkg = pkg;
+            seekTarget = to;
+            seekFrom = place(w.state, now);
+            seekAt = now;
+            seekSpeed = speed(w.state);
             try {
                 w.controller.getTransportControls().seekTo(to);
             } catch (RuntimeException gone) {
                 Log.w(TAG, "remote: seek not taken (" + gone + ")");
             }
         });
+    }
+
+    /**
+     * The last seek, judged from where the session says it is now: near where it was sent, taken; near where it
+     * would be without it, not taken. An app that did not take DEAF_AFTER in a row gets its 10 s buttons as keys.
+     */
+    private void judge(Watch w) {
+        String pkg = seekPkg;
+        seekPkg = null;
+        if (pkg == null || w.state == null || !pkg.equals(w.controller.getPackageName())) return;
+        long now = SystemClock.elapsedRealtime(), moved = (long) ((now - seekAt) * seekSpeed);
+        long with = seekTarget + moved, without = seekFrom + moved, at = place(w.state, now);
+        if (Math.abs(with - without) < SEEK_TELLS_MS) return;
+        if (Math.abs(at - with) < SEEK_NEAR_MS) {
+            misses = 0;
+        } else if (Math.abs(at - without) < SEEK_NEAR_MS) {
+            misses = pkg.equals(missPkg) ? misses + 1 : 1;
+            missPkg = pkg;
+            if (misses >= DEAF_AFTER && deaf.add(pkg)) {
+                Log.i(TAG, "remote: " + pkg + " takes no seek; its 10 s buttons use the rewind and forward keys");
+                Set<String> learned = new HashSet<>(store.getStringSet("seek_deaf", new HashSet<>()));
+                learned.add(pkg);
+                store.edit().putStringSet("seek_deaf", learned).apply();
+            }
+        }
+    }
+
+    /** Where the session is now, moved on from its last report at its speed. */
+    private static long place(PlaybackState s, long now) {
+        long p = s.getPosition(), at = s.getLastPositionUpdateTime();
+        if (at > 0 && now > at) p += (long) ((now - at) * speed(s));
+        return Math.max(0, p);
+    }
+
+    private static float speed(PlaybackState s) {
+        return s.getState() == PlaybackState.STATE_PLAYING ? s.getPlaybackSpeed() : 0f;
     }
 
     /** Allows the listener to itself when it is not yet, then follows the sessions. */
@@ -264,9 +334,10 @@ final class NowPlaying {
         boolean moving = word.equals("play") && s.getState() != PlaybackState.STATE_BUFFERING
                 && s.getState() != PlaybackState.STATE_CONNECTING;
         long duration = duration(w.meta);
-        boolean seek = duration > 0 && (s.getActions() & PlaybackState.ACTION_SEEK_TO) != 0;
+        String pkg = w.controller.getPackageName();
+        int seek = deaf.contains(pkg) ? 2 : duration > 0 && (s.getActions() & PlaybackState.ACTION_SEEK_TO) != 0 ? 1 : 0;
         return new Snapshot(word, Math.max(0, position), s.getLastPositionUpdateTime(), duration,
-                moving ? s.getPlaybackSpeed() : 0f, w.controller.getPackageName(),
+                moving ? s.getPlaybackSpeed() : 0f, pkg,
                 text(w.meta, true), text(w.meta, false), w.art.hash, seek);
     }
 
@@ -402,14 +473,15 @@ final class NowPlaying {
     }
 
     private static final class Snapshot {
-        static final Snapshot NONE = new Snapshot("none", 0, 0, 0, 0f, "", "", "", "-", false);
+        static final Snapshot NONE = new Snapshot("none", 0, 0, 0, 0f, "", "", "", "-", 0);
         final String state, pkg, title, artist, art;
         final long position, at, duration;
         final float speed;
-        final boolean seek;
+        /** The SEEK word: 0, 1 or 2 (see the class comment). */
+        final int seek;
 
         Snapshot(String state, long position, long at, long duration, float speed, String pkg, String title,
-                 String artist, String art, boolean seek) {
+                 String artist, String art, int seek) {
             this.state = state;
             this.position = position;
             this.at = at;
@@ -437,7 +509,7 @@ final class NowPlaying {
         String line(long now) {
             if (state.equals("none")) return "np none";
             return "np " + state + " " + position(now) + " " + duration + " " + speed + " " + pkg + " "
-                    + b64(title) + " " + b64(artist) + " " + art + " " + (seek ? 1 : 0);
+                    + b64(title) + " " + b64(artist) + " " + art + " " + seek;
         }
 
         private static String b64(String s) {

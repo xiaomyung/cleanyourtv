@@ -59,9 +59,9 @@ import java.util.List;
 
 /**
  * The remote: the Shield's buttons as glass on the launcher's flowing backdrop. Top to bottom: state, keyboard
- * and power; the Shield's apps; Now Playing (only while something plays); the swipe pad; back, home, app switcher;
- * rewind, play, forward; the volume capsule. The phone's own volume keys change the Shield's volume while this is
- * open. While something plays the backdrop takes the colours of its cover.
+ * and power; the Shield's apps; the swipe pad; Now Playing (only while something plays; under the apps on a wide
+ * screen); back, home, app switcher; rewind, play, forward; the volume capsule. The phone's own volume keys change
+ * the Shield's volume while this is open. While something plays the backdrop takes the colours of its cover.
  *
  * The connection belongs to LinkService, which keeps it while the remote is closed; this screen binds to it while
  * it is visible, and the link then runs at full pace. It also opens over the lock screen (from the media card, or
@@ -155,7 +155,6 @@ public class MainActivity extends Activity implements LinkService.Watcher {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         dp = getResources().getDisplayMetrics().density;
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -359,7 +358,6 @@ public class MainActivity extends Activity implements LinkService.Watcher {
             // Three banners fill the row exactly; the rest are a swipe away.
             tileWidth = (getResources().getConfiguration().screenWidthDp - 40 - 20) / 3f;
             side.addView(scroll, margin(new LinearLayout.LayoutParams(-1, px(tileWidth * 9 / 16)), 10));
-            side.addView(nowPlaying(), new LinearLayout.LayoutParams(-1, 0));
         }
 
         Pad pad = new Pad(this, new Pad.Moves() {
@@ -385,6 +383,8 @@ public class MainActivity extends Activity implements LinkService.Watcher {
             controls.addView(pad, right);
         } else {
             side.addView(pad, margin(new LinearLayout.LayoutParams(-1, 0, 1), 16));
+            // Under the pad, over the buttons: as it opens the pad gives up the room, the buttons stay put.
+            side.addView(nowPlaying(), new LinearLayout.LayoutParams(-1, 0));
         }
 
         LinearLayout nav = row();
@@ -402,7 +402,7 @@ public class MainActivity extends Activity implements LinkService.Watcher {
         volume = new Volume(this, level -> send("vol " + level));
         side.addView(volume, margin(new LinearLayout.LayoutParams(-1, px(40)), 20));
         // The typing field and the apps stay clear above the keyboard; everything from the pad down is under it.
-        covered = wide ? new View[]{playing, nav, media, volume} : new View[]{pad, nav, media, volume};
+        covered = wide ? new View[]{playing, nav, media, volume} : new View[]{pad, playing, nav, media, volume};
 
         // Finding the Shield, and the pairing code.
         setup = new LinearLayout(this);
@@ -725,7 +725,7 @@ public class MainActivity extends Activity implements LinkService.Watcher {
 
             @Override
             public long skip(long by) {
-                return remote == null ? -1 : remote.skip(by);
+                return remote == null ? -1 : remote.skipOrKey(by);
             }
         });
         return playing;

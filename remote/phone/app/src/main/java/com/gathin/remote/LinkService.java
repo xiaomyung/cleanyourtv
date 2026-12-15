@@ -593,10 +593,10 @@ public class LinkService extends Service implements Link.Listener {
                 toggle();
                 break;
             case "back10":
-                if (skip(-Playing.SKIP_MS) < 0) send("p 89");
+                skipOrKey(-Playing.SKIP_MS);
                 break;
             case "forward10":
-                if (skip(Playing.SKIP_MS) < 0) send("p 90");
+                skipOrKey(Playing.SKIP_MS);
                 break;
             case POWER: {
                 send(what);
@@ -745,6 +745,16 @@ public class LinkService extends Service implements Link.Listener {
         main.removeCallbacks(sendSkip);
         main.postDelayed(sendSkip, SKIP_SETTLE_MS);
         publish();
+        return to;
+    }
+
+    /**
+     * A 10 s tap: a seek where the TV's app takes one, else its rewind or fast-forward key (which skips by the app's
+     * own step where it does, as Plex). The place a seek goes to, or -1 for a key.
+     */
+    long skipOrKey(long by) {
+        long to = skip(by);
+        if (to < 0) send(by < 0 ? "p 89" : "p 90");
         return to;
     }
 
@@ -1251,20 +1261,21 @@ public class LinkService extends Service implements Link.Listener {
             session.setMetadata(m.build());
             described = meta;
         }
-        boolean seek = c.canSeek() && stoppedAt == 0;
+        boolean seek = c.canSeek() && stoppedAt == 0, skip = c.canSkip() && stoppedAt == 0;
         long actions = PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE;
         // Android 13 on draws the card from these: play/pause in the middle, then the previous and next places,
-        // which custom actions take where those two are not offered. So where the TV's app lets the phone seek,
-        // 10 s back and forward sit beside play/pause and previous and next come after; elsewhere previous and
-        // next sit there.
-        actions |= seek ? PlaybackState.ACTION_SEEK_TO : PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT;
+        // which custom actions take where those two are not offered. So where the TV's app can skip 10 s (by a
+        // seek, or by its own rewind and forward keys), 10 s back and forward sit beside play/pause and previous
+        // and next come after; elsewhere previous and next sit there. The seek bar only where a seek works.
+        if (seek) actions |= PlaybackState.ACTION_SEEK_TO;
+        if (!skip) actions |= PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT;
         float speed = c.playing ? c.speed : 0f;
         String playback = c.playing + " " + c.position + " " + c.at + " " + speed + " " + actions;
         if (!playback.equals(stated)) {
             PlaybackState.Builder s = new PlaybackState.Builder()
                     .setActions(actions)
                     .setState(c.playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, c.position, speed, c.at);
-            if (seek) {
+            if (skip) {
                 s.addCustomAction(new PlaybackState.CustomAction.Builder(BACK10, "Back 10 s", R.drawable.ic_back10).build());
                 s.addCustomAction(new PlaybackState.CustomAction.Builder(FORWARD10, "Forward 10 s", R.drawable.ic_forward10).build());
                 s.addCustomAction(new PlaybackState.CustomAction.Builder(PREVIOUS, "Previous", R.drawable.ic_previous).build());
@@ -1274,9 +1285,9 @@ public class LinkService extends Service implements Link.Listener {
             stated = playback;
         }
         if (!session.isActive()) session.setActive(true);
-        String note = meta + "\n" + c.playing + "\n" + seek;
+        String note = meta + "\n" + c.playing + "\n" + skip;
         if (!note.equals(posted)) {
-            post(notification(c, art, seek));
+            post(notification(c, art, skip));
             posted = note;
         }
         return 0;
@@ -1301,7 +1312,7 @@ public class LinkService extends Service implements Link.Listener {
      * Android 13 on builds the card from the session alone; these buttons are for older Android, in the same
      * order: previous, 10 s back, play/pause, 10 s forward, next (the three in the middle when folded).
      */
-    private Notification notification(Playing.Track c, Bitmap art, boolean seek) {
+    private Notification notification(Playing.Track c, Bitmap art, boolean skip) {
         Notification.Action toggle = action(c.playing ? R.drawable.ic_pause : R.drawable.ic_play, c.playing ? "Pause" : "Play", TOGGLE);
         Notification.Action previous = action(R.drawable.ic_previous, "Previous", PREVIOUS);
         Notification.Action next = action(R.drawable.ic_next, "Next", NEXT);
@@ -1318,7 +1329,7 @@ public class LinkService extends Service implements Link.Listener {
                 .setShowWhen(false);
         Notification.MediaStyle style = new Notification.MediaStyle().setMediaSession(session.getSessionToken());
         b.addAction(previous);
-        if (seek) {
+        if (skip) {
             b.addAction(action(R.drawable.ic_back10, "Back 10 s", BACK10));
             b.addAction(toggle);
             b.addAction(action(R.drawable.ic_forward10, "Forward 10 s", FORWARD10));
