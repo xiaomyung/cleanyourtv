@@ -725,7 +725,7 @@ public class MainActivity extends Activity implements LinkService.Watcher {
 
             @Override
             public long skip(long by) {
-                return remote == null ? -1 : remote.skip(by);
+                return remote == null ? -1 : remote.skipOrKey(by);
             }
         });
         return playing;

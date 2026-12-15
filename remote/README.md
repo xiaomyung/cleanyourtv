@@ -24,8 +24,10 @@ Shield and to nothing else.
   Android's virtual keyboard map are dropped; in YouTube, which reads only key codes, other scripts go through
   YouTube's own search link instead.
 - **Now Playing**: what plays on the TV as a strip with the cover, title and artist, a line to drag to seek,
-  play/pause, and 10 s back and forward where the app on the TV allows seeking. The remote's backdrop takes the
-  cover's colours.
+  play/pause, and 10 s back and forward where the app on the TV allows seeking. Apps that offer seeking but ignore
+  it (Plex) get the 10 s buttons as their own rewind and fast-forward keys, which skip by the app's own steps, and
+  no line to drag. On the folded phone the strip opens under the pad, on the unfolded one under the apps. The
+  remote's backdrop takes the cover's colours.
 - **Lock-screen media card** while the TV plays or holds something paused: title, artist, cover, position, a
   seek line where allowed, play/pause, 10 s back and forward, previous and next; the phone's volume keys set the
   Shield's volume while it is up. Tapping it opens the remote over the lock screen; only typing asks to unlock.
@@ -117,7 +119,7 @@ From the Shield:
 | `apps-changed` | Home's apps changed: ask `apps` again |
 | `icon PACKAGE KIND_PNG` | The picture as `b` (banner, 320 x 180) or `i` (icon, 180 x 180) followed by base64 PNG |
 | `np none` | Nothing plays or is paused |
-| `np STATE POS DUR SPEED PACKAGE TITLE ARTIST ART SEEK` | What plays: `STATE` `play` or `pause`; `POS` and `DUR` in ms (`DUR` 0 for a live stream); `SPEED` 0 while paused or buffering, so the phone moves the position on by itself; `TITLE` and `ARTIST` base64 of UTF-8, `-` when empty; `ART` a 10-hex hash of the cover or `-`; `SEEK` 1 when `seek` works. Sent after `ok`, then only when something visible changes or the position drifts by more than 1.5 s, and once more 2 s after a `seek` |
+| `np STATE POS DUR SPEED PACKAGE TITLE ARTIST ART SEEK` | What plays: `STATE` `play` or `pause`; `POS` and `DUR` in ms (`DUR` 0 for a live stream); `SPEED` 0 while paused or buffering, so the phone moves the position on by itself; `TITLE` and `ARTIST` base64 of UTF-8, `-` when empty; `ART` a 10-hex hash of the cover or `-`; `SEEK` 1 when `seek` works, 2 when the app ignores `seek` but its rewind and fast-forward keys skip (Plex, or an app that let two seeks in a row go nowhere), 0 otherwise. Sent after `ok`, then only when something visible changes or the position drifts by more than 1.5 s, and once more 2 s after a `seek` |
 | `art HASH JPEG_BASE64` / `art -` | The cover, at most 256 px, or none |
 | `slow N` | The silence limit now in force |
 | `pong` | The answer to `ping` |
